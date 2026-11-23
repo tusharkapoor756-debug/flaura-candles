@@ -1,0 +1,431 @@
+
+
+  <!-- ANNOUNCEMENT BAR (EXACT REFERENCE: GOLD DIAMOND + SUBTLE CENTERED NOTICE) -->
+  <div class="announcement-bar-exact">
+    <div class="container text-center">
+      <span class="announcement-text-exact">✦ Free Shipping on Orders Above ₹999</span>
+    </div>
+  </div>
+
+  <!-- HEADER (EXACT REFERENCE: LOTUS LOGO, CENTER NAV WITH HOME UNDERLINE, ICONS RIGHT) -->
+  <header class="header-exact">
+    <div class="container header-inner-exact">
+      <!-- Mobile menu trigger -->
+      <button class="nav-toggle-btn" id="mobileMenuOpenBtn" aria-label="Open Navigation Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <!-- Authentic FLAURA Brand Logo Lockup -->
+      <a href="#hero" class="brand-logo-real-wrap">
+        <img src="/assets/logo/header_brand_logo.png" alt="FLAURA Scented Candles" class="brand-logo-img-real">
+        <div class="brand-logo-text-real">
+          <span class="brand-name-real">FLAURA</span>
+          <span class="brand-sub-real">SCENTED CANDLES</span>
+        </div>
+      </a>
+
+      <!-- Center Desktop Navigation Links -->
+      <nav class="desktop-nav-exact">
+        <a href="/" class="nav-link-exact">Home</a>
+        <a href="/shop" class="nav-link-exact active">Shop</a>
+        <a href="#catalogue" class="nav-link-exact" onclick="filterCategory('Ceramic Candles')">Gift Hampers</a>
+        <a href="/about" class="nav-link-exact">About</a>
+        <a href="/journal" class="nav-link-exact">Journal</a>
+        <a href="/contact" class="nav-link-exact">Contact</a>
+        <a href="/admin" class="nav-link-exact" style="color:#C9A46A;font-weight:600;">Admin</a>
+      </nav>
+
+      <!-- Right Header Actions (Search, Account, Bag) -->
+      <div class="header-actions-exact">
+        <button class="header-icon-btn-exact" onclick="document.getElementById('catalogueSearch').focus(); document.getElementById('catalogue').scrollIntoView({behavior:'smooth'});" aria-label="Search Collection">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+
+        <a href="https://wa.me/919999217589?text=Hello%20Flaura,%20I%20would%20like%20to%20inquire%20about%20my%20order" target="_blank" rel="noopener" class="header-icon-btn-exact" aria-label="Customer Account Concierge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </a>
+
+        <button class="header-icon-btn-exact bag-btn-exact" id="cartOpenBtn" aria-label="Shopping Bag">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="cart-pill-exact" id="cartBadgeCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  
+  <!-- DEDICATED SHOP CATALOGUE SECTION (ALL 70 HAND-POURED CREATIONS) -->
+  <section class="section-spacing" id="catalogue" style="padding-top: 56px !important;">
+    <div class="container">
+      <div class="section-header">
+        <span class="reels-dark-kicker">The Complete Sanctuary Atelier</span>
+        <h1 class="section-title" style="font-size: 3rem;">All 70 <strong>Hand-Poured Creations</strong></h1>
+        <p class="section-subtitle">Mindfully hand-poured in small studio batches across India. Filter by category or search our complete collection.</p>
+      </div>
+
+      <div class="catalogue-nav-wrap">
+        <div class="catalogue-nav-header">
+          <span class="catalogue-nav-label">Filter Collections</span>
+        </div>
+        
+        <div class="filter-chips-scroll-wrap">
+          <div class="filter-chips" role="tablist" aria-label="Product Categories">
+            <button class="filter-chip active" role="tab" aria-selected="true" onclick="filterCategory('ALL')">All Products <span class="chip-count">70</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Ceramic Candles')">Ceramic <span class="chip-count">23</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Jar Candles')">Jar Candles <span class="chip-count">13</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Wax Sculptures')">Sculptures <span class="chip-count">12</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Bouquets')">Bouquets <span class="chip-count">11</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Cake Candles')">Cakes <span class="chip-count">3</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Urli Candles')">Urli <span class="chip-count">3</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Tea Lights')">Tea Lights <span class="chip-count">2</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Wax Sachets')">Sachets <span class="chip-count">2</span></button>
+            <button class="filter-chip" role="tab" aria-selected="false" onclick="filterCategory('Pillar Candles')">Pillars <span class="chip-count">1</span></button>
+          </div>
+        </div>
+
+        <div class="catalogue-toolbar">
+          <div class="catalogue-count-info">
+            <span class="catalogue-count-num" id="catalogueProductCount">70</span>
+            <span class="catalogue-count-label">Creations Available</span>
+          </div>
+          <div class="sort-control">
+            <label for="sortSelect" class="sort-label">Sort</label>
+            <div class="sort-select-wrapper">
+              <select id="sortSelect" class="sort-select" onchange="sortProducts(this.value)">
+                <option value="featured">Featured Curations</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="name">Product Name (A-Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="product-grid" id="productGridContainer">
+        <!-- Rendered dynamically via renderProducts() -->
+      </div>
+    </div>
+  </section>
+<!-- FOOTER (EXACT REFERENCE: LOGO LEFT, LINKS CENTER, 'Light up your moments. ♡' RIGHT) -->
+  <footer class="footer-exact">
+    <div class="container">
+      <div class="footer-exact-inner">
+        <div class="footer-exact-left">
+          <a href="/" class="brand-logo-real-wrap">
+            <img src="/assets/logo/header_brand_logo.png" alt="FLAURA Scented Candles" class="brand-logo-img-real" style="width:38px;height:38px;">
+            <div class="brand-logo-text-real">
+              <span class="brand-name-real" style="font-size:16px;">FLAURA</span>
+              <span class="brand-sub-real" style="font-size:7.5px;">SCENTED CANDLES</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="footer-exact-nav">
+          <a href="/shop">Shop</a>
+          <a href="/about">About</a>
+          <a href="/shop">Shipping</a>
+          <a href="/shop">Returns</a>
+          <a href="https://wa.me/919999217589" target="_blank">Contact</a>
+        </nav>
+
+        <div class="footer-exact-right">
+          <span>Light up your moments. &hearts;</span>
+        </div>
+      </div>
+
+      <div class="footer-credit-strip">
+        <div>
+          &copy; 2026 FLAURA Atelier &bull; All Rights Reserved
+        </div>
+        <div>
+          Designed &amp; Developed with &#9829; by <a href="https://tusharlabs.in" target="_blank" rel="noopener" class="footer-credit-agency"><strong>tusharlabs.in</strong></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- CART SLIDEOVER & WHATSAPP PAYLOAD -->
+  <div class="cart-drawer-overlay" id="cartOverlay"></div>
+  <div class="cart-drawer" id="cartDrawer">
+    <div class="cart-header">
+      <div class="cart-title">Your Sanctuary Bag</div>
+      <button class="close-btn" id="cartCloseBtn" aria-label="Close Bag">✕</button>
+    </div>
+    <div class="cart-items-wrap" id="cartItemsList"></div>
+    <div class="cart-footer">
+      <div class="cart-subtotal-row">
+        <span>Subtotal</span>
+        <span id="cartSubtotalVal">₹0</span>
+      </div>
+      <p class="cart-delivery-note">Complimentary delivery unlocked on orders above ₹999. Final assisted checkout conducted seamlessly on WhatsApp.</p>
+      <button class="btn-checkout-whatsapp" id="whatsappCheckoutBtn" onclick="checkoutOnWhatsApp()">
+        <span>Complete Order on WhatsApp</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- PRODUCT DETAIL LUXURY EDITORIAL MODAL -->
+  <div class="pdp-modal-overlay" id="pdpOverlay" role="dialog" aria-modal="true" aria-labelledby="pdpModalTitle">
+    <div class="pdp-modal">
+      <button class="pdp-modal-close" id="pdpCloseBtn" aria-label="Close Product View">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="pdp-layout-grid">
+        <!-- LEFT: Editorial Media Gallery -->
+        <div class="pdp-media-pane">
+          <div class="pdp-main-stage" id="pdpMainStage">
+            <span class="pdp-zoom-badge" id="pdpZoomBadge">Tap to Zoom</span>
+            <div class="pdp-stage-img-wrap" id="pdpStageWrap">
+              <img src="" alt="" id="pdpModalImg" class="pdp-main-img" loading="eager">
+            </div>
+
+            <!-- Swipe Nav Controls -->
+            <button class="pdp-nav-arrow pdp-nav-prev" id="pdpGalleryPrev" aria-label="Previous Image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button class="pdp-nav-arrow pdp-nav-next" id="pdpGalleryNext" aria-label="Next Image">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <!-- Video/Demo Badge if available -->
+            <div class="pdp-video-indicator" id="pdpVideoIndicator" style="display:none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Watch Studio Pouring</span>
+            </div>
+          </div>
+
+          <!-- Gallery Thumbnails & Pagination Dots -->
+          <div class="pdp-gallery-footer">
+            <div class="pdp-thumb-strip" id="pdpThumbStrip"></div>
+            <div class="pdp-pagination-dots" id="pdpPaginationDots"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Product Narrative & Actions -->
+        <div class="pdp-scroll-pane">
+          <div class="pdp-info-content">
+            <!-- Category and Inventory Status -->
+            <div class="pdp-meta-top">
+              <span class="pdp-category-pill" id="pdpModalCategory">Category</span>
+              <span class="pdp-stock-status">
+                <span class="pdp-stock-dot"></span>
+                In Stock & Hand-Poured
+              </span>
+            </div>
+
+            <!-- Product Title -->
+            <h2 class="pdp-editorial-title" id="pdpModalTitle">Product Name</h2>
+
+            <!-- Pricing Section -->
+            <div class="pdp-pricing-card">
+              <span class="pdp-price-hero" id="pdpModalPrice">₹0</span>
+              <span class="pdp-original-strike" id="pdpModalOriginalPrice"></span>
+              <span class="pdp-discount-pill" id="pdpModalDiscountTag" style="display:none;"></span>
+            </div>
+
+            <!-- Editorial Description -->
+            <div class="pdp-story-block">
+              <div class="pdp-section-caption">Editorial Narrative</div>
+              <p class="pdp-story-desc" id="pdpModalDesc">Mindfully hand-poured in artisanal small batches using pure botanical soy wax.</p>
+            </div>
+
+            <!-- Product Options (Fragrance, Personalization & Qty) -->
+            <div class="pdp-options-container">
+              <!-- Scent / Aroma Selection -->
+              <div class="pdp-option-group" id="pdpScentOptionGroup">
+                <div class="pdp-option-title">
+                  <span>Selected Fragrance</span>
+                  <span id="pdpCurrentScentLabel" style="color:var(--ink); font-weight:600;">French Lavender</span>
+                </div>
+                <div class="pdp-option-chips" id="pdpScentChips">
+                  <button type="button" class="pdp-option-chip selected" onclick="selectPdpScent('French Lavender')">French Lavender</button>
+                  <button type="button" class="pdp-option-chip" onclick="selectPdpScent('Vanilla Bean')">Vanilla Bean</button>
+                  <button type="button" class="pdp-option-chip" onclick="selectPdpScent('Cedarwood Amber')">Cedarwood Amber</button>
+                  <button type="button" class="pdp-option-chip" onclick="selectPdpScent('Unscented Natural')">Unscented Natural</button>
+                </div>
+              </div>
+
+              <!-- Quantity Selector -->
+              <div class="pdp-qty-row">
+                <div class="pdp-option-title" style="margin-bottom:0;">Order Quantity</div>
+                <div class="pdp-qty-stepper">
+                  <button type="button" class="pdp-qty-btn" id="pdpQtyMinus" aria-label="Decrease Quantity">-</button>
+                  <span class="pdp-qty-number" id="pdpQtyVal">1</span>
+                  <button type="button" class="pdp-qty-btn" id="pdpQtyPlus" aria-label="Increase Quantity">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Product Specifications Card -->
+            <div class="pdp-specs-card">
+              <div class="pdp-section-caption">Specifications & Craft Profile</div>
+              <div class="pdp-specs-list">
+                <div class="pdp-spec-row" id="pdpWeightRow">
+                  <span class="pdp-spec-key">Wax Weight</span>
+                  <span class="pdp-spec-val" id="pdpModalWeight">Standard Studio Batch</span>
+                </div>
+                <div class="pdp-spec-row" id="pdpDimRow">
+                  <span class="pdp-spec-key">Dimensions</span>
+                  <span class="pdp-spec-val" id="pdpModalDim">Hand-poured artisan proportions</span>
+                </div>
+                <div class="pdp-spec-row">
+                  <span class="pdp-spec-key">Wax Type</span>
+                  <span class="pdp-spec-val">100% Non-Toxic Botanical Soy Wax</span>
+                </div>
+                <div class="pdp-spec-row">
+                  <span class="pdp-spec-key">Wick System</span>
+                  <span class="pdp-spec-val">Lead-Free Organic Cotton Wick</span>
+                </div>
+                <div class="pdp-spec-row" id="pdpPersonalizationRow">
+                  <span class="pdp-spec-key">Bespoke Gift Note</span>
+                  <span class="pdp-spec-val" id="pdpModalPersonalization">Complimentary on Request</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Customer Stories & Studio UGC Badge -->
+            <div class="pdp-ugc-banner">
+              <span class="pdp-ugc-icon">✦</span>
+              <div class="pdp-ugc-text">
+                <strong>Handcrafted by Flaura Studio:</strong> Each creation is hand-poured in small numbered batches. Watch real pouring stories in our <a href="#reels" onclick="closePdpModal();" style="color:var(--gold-dark); text-decoration:underline; font-weight:600;">Flaura Reels</a>.
+              </div>
+            </div>
+
+            <!-- Accordions: Care & Shipping -->
+            <div class="pdp-accordion-group">
+              <div class="pdp-accordion-item open" id="pdpAccCare">
+                <button type="button" class="pdp-accordion-trigger" onclick="togglePdpAccordion('pdpAccCare')">
+                  <span>Candle Care & Burn Ritual</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="pdp-accordion-body">
+                  Trim wick to 1/4 inch before each burn. Allow full melt pool to reach vessel edge during the first burn (2-3 hours) to prevent tunneling. Never leave unattended or near drafts.
+                </div>
+              </div>
+
+              <div class="pdp-accordion-item" id="pdpAccShip">
+                <button type="button" class="pdp-accordion-trigger" onclick="togglePdpAccordion('pdpAccShip')">
+                  <span>Complimentary Shipping & Packaging</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="pdp-accordion-body">
+                  All orders above ₹999 qualify for complimentary insured pan-India delivery. Securely cushioned in eco-conscious shock-absorbent luxury gift packaging.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky CTA Footer Bar -->
+          <div class="pdp-sticky-bar">
+            <button type="button" class="pdp-primary-cta" id="pdpModalOrderBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>Order on WhatsApp</span>
+            </button>
+            <button type="button" class="pdp-secondary-cta" id="pdpModalAddBagBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Add To Bag</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE DRAWER -->
+  <div class="mobile-drawer-overlay" id="mobileDrawerOverlay"></div>
+  <div class="mobile-drawer" id="mobileDrawer">
+    <div class="mobile-drawer-header">
+      <div class="brand-title" style="font-size:20px;">Flaura</div>
+      <button class="close-btn" id="mobileMenuCloseBtn">✕</button>
+    </div>
+    <div class="mobile-menu-links">
+      <a href="#hero" class="mobile-menu-link" onclick="closeMobileMenu()">Home</a>
+      <a href="#categories" class="mobile-menu-link" onclick="closeMobileMenu()">Shop by Category (9)</a>
+      <a href="#collections" class="mobile-menu-link" onclick="closeMobileMenu()">Collections</a>
+      <a href="#catalogue" class="mobile-menu-link" onclick="closeMobileMenu()">All 70 Candles</a>
+      <a href="/about" class="mobile-menu-link">About Us & Studio Story</a>
+      <a href="#reels" class="mobile-menu-link" onclick="closeMobileMenu()">Flaura Reels</a>
+      <div style="margin-top:20px; padding-top:20px; border-top:1px solid var(--border-light);">
+        <a href="https://wa.me/919999217589?text=Hello%20Flaura,%20I%20have%20an%20inquiry" target="_blank" class="btn-gold" style="width:100%; justify-content:center;">WhatsApp Concierge</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE STICKY LUXURY BOTTOM NAVIGATION -->
+  <nav class="mobile-dock" aria-label="Mobile Navigation">
+    <a href="/" class="dock-btn" id="dockBtnHome" aria-label="Home">
+      <span class="dock-icon-wrap">
+        <svg class="dock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </span>
+      <span class="dock-label">Home</span>
+    </a>
+
+    <a href="/shop" class="dock-btn active" id="dockBtnShop" aria-label="Shop">
+      <span class="dock-icon-wrap">
+        <svg class="dock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l2-5h14l2 5"/>
+          <path d="M21 9v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9"/>
+          <path d="M3 9h18"/>
+          <path d="M9 22V12h6v10"/>
+        </svg>
+      </span>
+      <span class="dock-label">Shop</span>
+    </a>
+
+    <button class="dock-btn" id="dockBtnBag" onclick="openCart()" aria-label="Bag">
+      <span class="dock-icon-wrap">
+        <svg class="dock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span class="dock-badge" id="mobileDockCartCount">0</span>
+      </span>
+      <span class="dock-label">Bag</span>
+    </button>
+
+    <a href="https://wa.me/919999217589?text=Hello%20Flaura,%20I%20would%20like%20to%20order" target="_blank" rel="noopener" class="dock-btn" id="dockBtnConcierge" aria-label="Concierge">
+      <span class="dock-icon-wrap">
+        <svg class="dock-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.54 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43-.15-.01-.31-.01-.48-.01-.17 0-.44.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.57.13.17 1.75 2.68 4.25 3.75.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.07-.1-.23-.17-.48-.29z"/>
+        </svg>
+      </span>
+      <span class="dock-label">Concierge</span>
+    </a>
+  </nav>
+
+  <!-- SCRIPT -->
+  

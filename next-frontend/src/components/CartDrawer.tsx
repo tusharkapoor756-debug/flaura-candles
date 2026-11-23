@@ -1,0 +1,693 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useCart } from '@/context/CartContext';
+
+export default function CartDrawer() {
+  const { cart, isOpen, closeCart, removeFromCart, updateQuantity, cartSubtotal, cartCount, clearCart } = useCart();
+
+  // Step 1: Cart Items View, Step 2: Customer Checkout Details Form
+  const [checkoutStep, setCheckoutStep] = useState<'cart' | 'details'>('cart');
+
+  // Customer Form State
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [customerCity, setCustomerCity] = useState('');
+  const [customerPincode, setCustomerPincode] = useState('');
+  const [customerNote, setCustomerNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!isOpen) return null;
+
+  const freeShippingThreshold = 999;
+  const progressPercent = Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100));
+  const diff = freeShippingThreshold - cartSubtotal;
+  const shippingFee = cartSubtotal >= 999 ? 0 : 99;
+  const grandTotal = cartSubtotal + shippingFee;
+
+  const getProductImgSrc = (primary_rel?: string) => {
+    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.jpg';
+    if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
+    return `/products/${primary_rel}`;
+  };
+
+  const handleProceedToDetails = () => {
+    if (cart.length === 0) return;
+    setCheckoutStep('details');
+  };
+
+  const handleFinalOrderSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!customerName.trim()) {
+      alert('Please enter your full name.');
+      return;
+    }
+    if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+      alert('Please enter a valid 10-digit WhatsApp phone number.');
+      return;
+    }
+    if (!customerAddress.trim()) {
+      alert('Please enter your complete delivery address.');
+      return;
+    }
+
+    setSubmitting(true);
+
+    const orderId = `FL-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const orderPayload = {
+      orderNumber: orderId,
+      customerName: customerName.trim(),
+      phone: customerPhone.trim(),
+      address: customerAddress.trim(),
+      city: customerCity.trim() || 'Pan-India',
+      pincode: customerPincode.trim(),
+      items: cart.map(i => ({
+        id: i.id,
+        sku: i.sku || 'FL-CAN-001',
+        name: i.name,
+        price: i.price,
+        quantity: i.quantity
+      })),
+      subtotal: cartSubtotal,
+      shipping: shippingFee,
+      total: grandTotal,
+      status: 'Pending',
+      paymentMethod: 'WhatsApp Concierge'
+    };
+
+    // Save order to backend
+    try {
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderPayload)
+      });
+    } catch (err) {
+      console.warn('Order local save attempt:', err);
+    }
+
+    // Build Formatted WhatsApp Message with SKU and Customer details
+    const itemsLines = cart
+      .map(
+        (i, idx) =>
+          `  ${idx + 1}. [${i.sku || 'FL-CAN'}] ${i.name}%0A     Qty: ${i.quantity} × ₹${i.price} = ₹${i.quantity * i.price}`
+      )
+      .join('%0A');
+
+    const addressFull = `${customerAddress.trim()}${customerCity ? `, ${customerCity.trim()}` : ''}${customerPincode ? ` - ${customerPincode.trim()}` : ''}`;
+
+    const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
+
+    setSubmitting(false);
+    window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', justifyContent: 'flex-end' }}>
+      {/* Dark Backdrop */}
+      <div
+        onClick={() => {
+          setCheckoutStep('cart');
+          closeCart();
+        }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'rgba(8, 7, 5, 0.85)',
+          backdropFilter: 'blur(6px)',
+          transition: 'opacity 0.3s ease'
+        }}
+      />
+
+      {/* Slide-over Drawer */}
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          maxWidth: '460px',
+          height: '100vh',
+          background: '#120F0C',
+          borderLeft: '1px solid rgba(201, 164, 106, 0.25)',
+          boxShadow: '-10px 0 40px rgba(0,0,0,0.8)',
+          display: 'flex',
+          flexDirection: 'column',
+          zIndex: 10000,
+          color: '#F5EBDD',
+          fontFamily: 'var(--font-sans, sans-serif)'
+        }}
+      >
+        {/* Drawer Header */}
+        <div
+          style={{
+            padding: '20px 24px',
+            borderBottom: '1px solid rgba(201, 164, 106, 0.15)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: '#0B0907'
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {checkoutStep === 'details' && (
+                <button
+                  type="button"
+                  onClick={() => setCheckoutStep('cart')}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#C9A46A',
+                    fontSize: '16px',
+                    cursor: 'pointer',
+                    padding: '0 6px 0 0'
+                  }}
+                  title="Back to Bag"
+                >
+                  ←
+                </button>
+              )}
+              <span style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '18px', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                {checkoutStep === 'cart' ? 'Your Sanctuary Bag' : 'Delivery & Recipient Info'}
+              </span>
+              <span
+                style={{
+                  background: 'rgba(201, 164, 106, 0.15)',
+                  color: '#C9A46A',
+                  fontSize: '11px',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontWeight: 600
+                }}
+              >
+                {cartCount} {cartCount === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+            <div style={{ fontSize: '11px', color: '#B8A896', marginTop: '2px' }}>
+              {checkoutStep === 'cart' ? 'Pure Botanical Soy Wax Atelier' : 'Step 2: Enter shipping details for WhatsApp invoice'}
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setCheckoutStep('cart');
+              closeCart();
+            }}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#B8A896',
+              fontSize: '20px',
+              cursor: 'pointer',
+              padding: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1
+            }}
+            aria-label="Close bag"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Free Shipping Progress Indicator (in Cart step) */}
+        {checkoutStep === 'cart' && cart.length > 0 && (
+          <div style={{ background: '#181410', padding: '12px 24px', borderBottom: '1px solid rgba(201, 164, 106, 0.1)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}>
+              <span>
+                {diff > 0 ? (
+                  <>
+                    Add <strong style={{ color: '#C9A46A' }}>₹{diff}</strong> more for <strong>FREE Pan-India Courier</strong>
+                  </>
+                ) : (
+                  <span style={{ color: '#34D399', fontWeight: 600 }}>✦ You have unlocked Complimentary Free Shipping!</span>
+                )}
+              </span>
+              <span style={{ color: '#C9A46A', fontWeight: 600 }}>{progressPercent}%</span>
+            </div>
+            <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${progressPercent}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #A8843C, #C9A46A)',
+                  transition: 'width 0.3s ease'
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable Center Content Area */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
+          
+          {/* ================= STEP 1: CART ITEMS ================= */}
+          {checkoutStep === 'cart' && (
+            <>
+              {cart.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '60px 0', color: '#B8A896' }}>
+                  <div style={{ fontSize: '38px', marginBottom: '12px' }}>🕯️</div>
+                  <h3 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '18px', color: '#F5EBDD', marginBottom: '8px' }}>
+                    Your sanctuary bag is empty
+                  </h3>
+                  <p style={{ fontSize: '12px', maxWidth: '260px', margin: '0 auto 20px', lineHeight: 1.5 }}>
+                    Discover our pure soy wax candles, artisanal sculptures or design a custom gift hamper.
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '220px', margin: '0 auto' }}>
+                    <Link
+                      href="/shop"
+                      onClick={closeCart}
+                      style={{
+                        background: '#C9A46A',
+                        color: '#080705',
+                        padding: '10px 18px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      Browse 70 Candles
+                    </Link>
+                    <Link
+                      href="/custom-hamper"
+                      onClick={closeCart}
+                      style={{
+                        background: 'transparent',
+                        color: '#C9A46A',
+                        border: '1px solid rgba(201, 164, 106, 0.3)',
+                        padding: '10px 18px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      🎁 Build A Gift Hamper
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {cart.map(item => (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        gap: '14px',
+                        padding: '14px',
+                        background: '#181410',
+                        borderRadius: '10px',
+                        border: '1px solid rgba(201, 164, 106, 0.15)'
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '74px',
+                          height: '74px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          background: '#080705',
+                          flexShrink: 0
+                        }}
+                      >
+                        <img
+                          src={getProductImgSrc(item.primary_rel)}
+                          alt={item.name}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      </div>
+
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                            <div>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: '#F5EBDD', lineHeight: 1.25 }}>
+                                {item.name}
+                              </div>
+                              {/* SKU BADGE */}
+                              {item.sku && (
+                                <div style={{ fontSize: '9px', color: '#C9A46A', letterSpacing: '0.08em', marginTop: '2px', fontFamily: 'monospace' }}>
+                                  SKU: {item.sku}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => removeFromCart(item.id)}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#EF4444',
+                                fontSize: '14px',
+                                cursor: 'pointer',
+                                padding: '2px'
+                              }}
+                              title="Remove item"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          <div style={{ fontSize: '10px', color: '#888', marginTop: '2px' }}>
+                            {item.category}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                          <div
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              background: '#0B0907',
+                              borderRadius: '4px',
+                              border: '1px solid rgba(201, 164, 106, 0.2)'
+                            }}
+                          >
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              style={{
+                                width: '26px',
+                                height: '26px',
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#F5EBDD',
+                                fontSize: '14px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              -
+                            </button>
+                            <span style={{ padding: '0 8px', fontSize: '12px', fontWeight: 600 }}>
+                              {item.quantity}
+                            </span>
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              style={{
+                                width: '26px',
+                                height: '26px',
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#F5EBDD',
+                                fontSize: '14px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <div style={{ textAlign: 'right' }}>
+                            <span style={{ color: '#C9A46A', fontWeight: 700, fontSize: '14px' }}>
+                              ₹{item.price * item.quantity}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ================= STEP 2: CUSTOMER DETAILS FORM ================= */}
+          {checkoutStep === 'details' && (
+            <div style={{ animation: 'fadeIn 0.25s ease' }}>
+              <div style={{ background: '#181410', borderRadius: '10px', padding: '16px', border: '1px solid rgba(201, 164, 106, 0.2)', marginBottom: '16px' }}>
+                <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#C9A46A', fontWeight: 700, marginBottom: '12px' }}>
+                  Shipping & WhatsApp Slip Info
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {/* Name */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Rahul Sharma"
+                      value={customerName}
+                      onChange={e => setCustomerName(e.target.value)}
+                      style={{
+                        width: '100%',
+                        background: '#0B0907',
+                        border: '1px solid rgba(201, 164, 106, 0.3)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        color: '#F5EBDD',
+                        fontSize: '13px',
+                        outline: 'none'
+                      }}
+                      required
+                    />
+                  </div>
+
+                  {/* WhatsApp Phone */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                      WhatsApp Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="e.g. 9876543210"
+                      value={customerPhone}
+                      onChange={e => setCustomerPhone(e.target.value)}
+                      style={{
+                        width: '100%',
+                        background: '#0B0907',
+                        border: '1px solid rgba(201, 164, 106, 0.3)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        color: '#F5EBDD',
+                        fontSize: '13px',
+                        outline: 'none'
+                      }}
+                      required
+                    />
+                    <span style={{ fontSize: '10px', color: '#666', marginTop: '2px', display: 'block' }}>
+                      Order updates & tracking link will be delivered on this WhatsApp.
+                    </span>
+                  </div>
+
+                  {/* Delivery Address */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                      Delivery Address (House/Flat, Building, Street) *
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="e.g. Flat 402, Sunshine Residency, Worli"
+                      value={customerAddress}
+                      onChange={e => setCustomerAddress(e.target.value)}
+                      style={{
+                        width: '100%',
+                        background: '#0B0907',
+                        border: '1px solid rgba(201, 164, 106, 0.3)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        color: '#F5EBDD',
+                        fontSize: '13px',
+                        outline: 'none',
+                        resize: 'none'
+                      }}
+                      required
+                    />
+                  </div>
+
+                  {/* City & Pincode Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                        City / State
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Mumbai"
+                        value={customerCity}
+                        onChange={e => setCustomerCity(e.target.value)}
+                        style={{
+                          width: '100%',
+                          background: '#0B0907',
+                          border: '1px solid rgba(201, 164, 106, 0.3)',
+                          borderRadius: '6px',
+                          padding: '10px 12px',
+                          color: '#F5EBDD',
+                          fontSize: '13px',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                        Pincode
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 400018"
+                        maxLength={6}
+                        value={customerPincode}
+                        onChange={e => setCustomerPincode(e.target.value)}
+                        style={{
+                          width: '100%',
+                          background: '#0B0907',
+                          border: '1px solid rgba(201, 164, 106, 0.3)',
+                          borderRadius: '6px',
+                          padding: '10px 12px',
+                          color: '#F5EBDD',
+                          fontSize: '13px',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Special Note */}
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', color: '#B8A896', marginBottom: '4px' }}>
+                      Gift Message / Special Instructions (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Please do not include price tags, it is an anniversary gift"
+                      value={customerNote}
+                      onChange={e => setCustomerNote(e.target.value)}
+                      style={{
+                        width: '100%',
+                        background: '#0B0907',
+                        border: '1px solid rgba(201, 164, 106, 0.3)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        color: '#F5EBDD',
+                        fontSize: '12px',
+                        outline: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Order Items Preview */}
+              <div style={{ background: '#0B0907', padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(201,164,106,0.15)' }}>
+                <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#C9A46A', letterSpacing: '0.08em', marginBottom: '6px', fontWeight: 600 }}>
+                  Items To Be Dispatched ({cart.length})
+                </div>
+                {cart.map((item, idx) => (
+                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#B8A896', padding: '3px 0' }}>
+                    <span>
+                      {idx + 1}. <strong style={{ color: '#F5EBDD' }}>{item.name}</strong> × {item.quantity}
+                    </span>
+                    <span style={{ color: '#C9A46A' }}>₹{item.price * item.quantity}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+        </div>
+
+        {/* Drawer Footer / Checkout Actions */}
+        {cart.length > 0 && (
+          <div
+            style={{
+              padding: '16px 24px calc(16px + env(safe-area-inset-bottom, 0px))',
+              borderTop: '1px solid rgba(201, 164, 106, 0.15)',
+              background: '#0B0907'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px' }}>
+              <span style={{ color: '#B8A896' }}>Subtotal:</span>
+              <span style={{ fontWeight: 600 }}>₹{cartSubtotal}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '12px' }}>
+              <span style={{ color: '#B8A896' }}>Shipping:</span>
+              <span style={{ color: shippingFee === 0 ? '#34D399' : '#C9A46A', fontWeight: 600 }}>
+                {shippingFee === 0 ? 'FREE (Pan-India)' : '₹99 (Free above ₹999)'}
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                paddingTop: '10px',
+                borderTop: '1px solid rgba(201, 164, 106, 0.15)',
+                marginBottom: '16px',
+                fontSize: '15px',
+                fontWeight: 700
+              }}
+            >
+              <span>Grand Total:</span>
+              <span style={{ color: '#C9A46A' }}>₹{grandTotal}</span>
+            </div>
+
+            {checkoutStep === 'cart' ? (
+              <button
+                type="button"
+                onClick={handleProceedToDetails}
+                style={{
+                  width: '100%',
+                  background: '#C9A46A',
+                  color: '#080705',
+                  border: 'none',
+                  padding: '14px 20px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 16px rgba(201, 164, 106, 0.25)',
+                  transition: 'transform 0.2s ease'
+                }}
+              >
+                <span>Proceed To Delivery Info &rarr;</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleFinalOrderSubmit}
+                style={{
+                  width: '100%',
+                  background: '#25D366',
+                  color: '#080705',
+                  border: 'none',
+                  padding: '14px 20px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  cursor: submitting ? 'wait' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 16px rgba(37, 211, 102, 0.25)',
+                  transition: 'transform 0.2s ease'
+                }}
+              >
+                <span>💬 Place Order on WhatsApp ({grandTotal}) &rarr;</span>
+              </button>
+            )}
+
+            <div style={{ textAlign: 'center', fontSize: '10px', color: '#888', marginTop: '10px' }}>
+              🔒 Handcrafted with Pure Soy Wax &bull; 100% Damage-Proof Packaging
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

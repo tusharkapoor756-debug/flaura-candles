@@ -1,0 +1,35 @@
+[
+  {
+    "id": "reel-1",
+    "title": "Hand-Throwing Heirloom Stoneware",
+    "category": "Studio Process",
+    "instagramUrl": "",
+    "videoUrl": "",
+    "thumbnailUrl": "/assets/reference_crops/story_candle_hd.jpg",
+    "views": "14.2K",
+    "caption": "The rhythmic pouring of organic botanical soy wax into custom stoneware.",
+    "active": true
+  },
+  {
+    "id": "reel-2",
+    "title": "Botanical Blossom Layering Ritual",
+    "category": "Artisan Floral",
+    "instagramUrl": "",
+    "videoUrl": "",
+    "thumbnailUrl": "/assets/reference_crops/ref_col_floral_hd.jpg",
+    "views": "22.8K",
+    "caption": "Handcrafting delicate peony petals with pure botanical wax.",
+    "active": true
+  },
+  {
+    "id": "reel-3",
+    "title": "Gold Foil Seal Stamping Ritual",
+    "category": "Bespoke Packaging",
+    "instagramUrl": "",
+    "videoUrl": "",
+    "thumbnailUrl": "/assets/reference_crops/ref_col_jar_hd.jpg",
+    "views": "9.4K",
+    "caption": "Each vessel is hand-sealed with custom wax stamp before courier packaging.",
+    "active": true
+  }
+]

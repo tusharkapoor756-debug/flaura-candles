@@ -1,0 +1,29 @@
+{
+  "maxItems": 6,
+  "discountPercent": 10,
+  "discountMinItems": 4,
+  "boxes": [
+    {
+      "id": "box-pine-wooden",
+      "title": "Artisanal Wooden Pine Crate",
+      "subtitle": "Hand-crafted pine wood crate with natural wood shavings & botanical seal",
+      "price": 299,
+      "image": "/assets/reference_crops/story_candle_hd.jpg",
+      "inStock": true
+    },
+    {
+      "id": "box-velvet-heirloom",
+      "title": "Heirloom Velvet Box with Gold Wax Seal",
+      "subtitle": "Textured velvet keepsake box hand-stamped with genuine Flaura metallic seal",
+      "price": 399,
+      "image": "/assets/reference_crops/ref_col_jar_hd.jpg",
+      "inStock": true
+    }
+  ],
+  "seals": [
+    "✦ Golden Monogram Seal",
+    "🌿 Botanical Laurel Seal",
+    "🤍 With Love Studio Seal",
+    "🕊️ Minimalist Sanctuary Seal"
+  ]
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "FL-7824",
+    "orderNumber": "FL-7824",
+    "customerName": "Radhika Sharma",
+    "phone": "+91 98200 12345",
+    "address": "B-402, Imperial Heights, Worli",
+    "city": "Mumbai",
+    "pincode": "400018",
+    "items": [
+      {
+        "id": "FLAURA-LIVE-028",
+        "sku": "FL-CER-001",
+        "name": "Pure Soy Blossom Urli Candle",
+        "price": 599,
+        "quantity": 2
+      }
+    ],
+    "subtotal": 1198,
+    "shipping": 0,
+    "total": 1198,
+    "status": "Crafting",
+    "paymentMethod": "WhatsApp Concierge",
+    "createdAt": "2026-11-21T13:42:00.000Z"
+  },
+  {
+    "id": "FL-7823",
+    "orderNumber": "FL-7823",
+    "customerName": "Aanya Singhania",
+    "phone": "+91 98111 44552",
+    "address": "House 14, Golf Links",
+    "city": "New Delhi",
+    "pincode": "110003",
+    "items": [
+      {
+        "id": "hamper-01",
+        "sku": "FL-HMP-001",
+        "name": "Luxury Ribbed Velvet Hamper Set",
+        "price": 1499,
+        "quantity": 1
+      }
+    ],
+    "subtotal": 1499,
+    "shipping": 0,
+    "total": 1499,
+    "status": "In Transit",
+    "paymentMethod": "WhatsApp Concierge",
+    "createdAt": "2026-11-20T11:15:00.000Z"
+  }
+]

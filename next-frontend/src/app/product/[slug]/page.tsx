@@ -1,0 +1,453 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useCart } from '@/context/CartContext';
+
+interface Product {
+  id: string;
+  sku?: string;
+  name: string;
+  slug: string;
+  category: string;
+  collection: string;
+  discount_tag: string;
+  price: number;
+  original_price: number;
+  description: string;
+  weight_grams?: string;
+  dimensions?: string;
+  fragrance_notes?: string;
+  primary_rel: string;
+  gallery_rels?: string[];
+  in_stock?: boolean;
+}
+
+export default function ProductDetailPage() {
+  const params = useParams();
+  const slugParam = params?.slug as string;
+
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedQty, setSelectedQty] = useState(1);
+  const [pincode, setPincode] = useState('');
+  const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
+  const [activeImage, setActiveImage] = useState<string>('');
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+
+  const { addToCart, openCart } = useCart();
+
+  useEffect(() => {
+    fetch('/products.json')
+      .then(res => res.json())
+      .then((data: Product[]) => {
+        if (Array.isArray(data)) {
+          const found = data.find(
+            p =>
+              p.slug === slugParam ||
+              p.id === slugParam ||
+              p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slugParam
+          );
+
+          if (found) {
+            setProduct(found);
+            setActiveImage(found.primary_rel);
+            // Related in same category
+            const related = data
+              .filter(p => p.category === found.category && p.id !== found.id)
+              .slice(0, 4);
+            setRelatedProducts(related);
+          } else if (data.length > 0) {
+            // fallback to first if not matched
+            setProduct(data[0]);
+            setActiveImage(data[0].primary_rel);
+          }
+        }
+      })
+      .catch(err => console.error('Error fetching product:', err))
+      .finally(() => setLoading(false));
+  }, [slugParam]);
+
+  const getProductImgSrc = (primary_rel?: string) => {
+    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.jpg';
+    if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
+    return `/products/${primary_rel}`;
+  };
+
+  const handleCheckPincode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pincode.length === 6) {
+      setPincodeStatus('✓ Delivery Available in 3-5 Business Days (Free on orders ₹999+)');
+    } else {
+      setPincodeStatus('Please enter a valid 6-digit Indian PIN code');
+    }
+  };
+
+  const handleBuyNowWhatsApp = () => {
+    if (!product) return;
+    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order directly:%0A*Product:* ${encodeURIComponent(product.name)}%0A*Category:* ${encodeURIComponent(product.category)}%0A*Quantity:* ${selectedQty}%0A*Total Amount:* ₹${product.price * selectedQty}%0A%0APlease confirm availability & dispatch schedule.`;
+    window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
+  };
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#080705', color: '#C9A46A' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '32px', marginBottom: '12px' }}>🕯️</div>
+          <div style={{ letterSpacing: '0.12em', textTransform: 'uppercase', fontSize: '12px' }}>
+            Preparing Botanical Creation...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#080705', color: '#F5EBDD' }}>
+        <div style={{ textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '24px', marginBottom: '12px' }}>Candle Not Found</h2>
+          <p style={{ color: '#B8A896', fontSize: '13px', marginBottom: '24px' }}>This specific batch might be temporarily resting.</p>
+          <Link href="/shop" style={{ background: '#C9A46A', color: '#080705', padding: '10px 20px', borderRadius: '4px', textDecoration: 'none', fontWeight: 600, fontSize: '12px' }}>
+            Browse Complete Catalogue
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ background: '#080705', minHeight: '100vh', color: '#F5EBDD', paddingBottom: '90px' }}>
+      {/* Breadcrumb Bar */}
+      <div style={{ borderBottom: '1px solid rgba(201, 164, 106, 0.15)', background: '#120F0C', padding: '14px 0' }}>
+        <div className="container" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: '#B8A896', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+          <Link href="/" style={{ color: '#B8A896', textDecoration: 'none' }}>Home</Link>
+          <span>/</span>
+          <Link href="/shop" style={{ color: '#B8A896', textDecoration: 'none' }}>Shop</Link>
+          <span>/</span>
+          <span style={{ color: '#C9A46A' }}>{product.category}</span>
+          <span>/</span>
+          <span style={{ color: '#F5EBDD' }}>{product.name}</span>
+        </div>
+      </div>
+
+      {/* Main Product Stage */}
+      <div className="container" style={{ paddingTop: '48px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '48px', alignItems: 'start' }}>
+          {/* Left Column: Visual Gallery */}
+          <div>
+            <div
+              style={{
+                width: '100%',
+                aspectRatio: '1/1',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                background: '#120F0C',
+                border: '1px solid rgba(201, 164, 106, 0.25)',
+                position: 'relative',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.6)'
+              }}
+            >
+              <img
+                src={getProductImgSrc(activeImage || product.primary_rel)}
+                alt={product.name}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={e => {
+                  (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                }}
+              />
+              {product.discount_tag && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '16px',
+                    left: '16px',
+                    background: '#C9A46A',
+                    color: '#080705',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    padding: '4px 10px',
+                    borderRadius: '4px'
+                  }}
+                >
+                  {product.discount_tag}
+                </span>
+              )}
+            </div>
+
+            {/* Dynamic Thumbnail Selector from product's real gallery images */}
+            {(() => {
+              const allImages = [
+                product.primary_rel,
+                ...(Array.isArray(product.gallery_rels) ? product.gallery_rels : [])
+              ].filter(Boolean);
+
+              // Remove duplicates
+              const uniqueImages = Array.from(new Set(allImages));
+
+              if (uniqueImages.length <= 1) return null;
+
+              return (
+                <div style={{ display: 'flex', gap: '12px', marginTop: '16px', flexWrap: 'wrap' }}>
+                  {uniqueImages.map((img, i) => (
+                    <div
+                      key={i}
+                      onClick={() => setActiveImage(img)}
+                      style={{
+                        width: '68px',
+                        height: '68px',
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        border: (activeImage || product.primary_rel) === img ? '2px solid #C9A46A' : '1px solid rgba(201, 164, 106, 0.2)',
+                        background: '#120F0C',
+                        transition: 'all 0.2s ease',
+                        boxShadow: (activeImage || product.primary_rel) === img ? '0 0 10px rgba(201,164,106,0.3)' : 'none'
+                      }}
+                    >
+                      <img
+                        src={getProductImgSrc(img)}
+                        alt={`${product.name} visual ${i + 1}`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {/* Studio Craft Pledge */}
+            <div style={{ marginTop: '32px', padding: '20px', background: '#120F0C', borderRadius: '8px', border: '1px solid rgba(201, 164, 106, 0.15)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', fontSize: '11px' }}>
+              <div>
+                <strong style={{ color: '#C9A46A', display: 'block', marginBottom: '2px' }}>🌱 100% Botanical Soy</strong>
+                <span style={{ color: '#B8A896' }}>Clean non-toxic sootless burn</span>
+              </div>
+              <div>
+                <strong style={{ color: '#C9A46A', display: 'block', marginBottom: '2px' }}>🕯️ Cotton Lead-Free Wick</strong>
+                <span style={{ color: '#B8A896' }}>Even heat pool distribution</span>
+              </div>
+              <div>
+                <strong style={{ color: '#C9A46A', display: 'block', marginBottom: '2px' }}>✨ IFRA Certified Fragrances</strong>
+                <span style={{ color: '#B8A896' }}>Phthalate & paraben free</span>
+              </div>
+              <div>
+                <strong style={{ color: '#C9A46A', display: 'block', marginBottom: '2px' }}>📦 Secure Damage-Proof</strong>
+                <span style={{ color: '#B8A896' }}>Custom cushioned shipping box</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Details & Actions */}
+          <div>
+            <div style={{ display: 'inline-block', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.14em', color: '#C9A46A', fontWeight: 600, background: 'rgba(201, 164, 106, 0.1)', border: '1px solid rgba(201, 164, 106, 0.3)', padding: '3px 10px', borderRadius: '12px', marginBottom: '12px' }}>
+              {product.category} &bull; Small-Batch Pouring
+            </div>
+
+            <h1 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '32px', fontWeight: 600, color: '#F5EBDD', margin: '0 0 16px 0', lineHeight: 1.25 }}>
+              {product.name}
+            </h1>
+
+            {/* Pricing Section */}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', marginBottom: '24px' }}>
+              <span style={{ fontSize: '28px', fontWeight: 700, color: '#C9A46A' }}>
+                ₹{product.price}
+              </span>
+              {product.original_price > product.price && (
+                <span style={{ fontSize: '16px', color: '#8A7A68', textDecoration: 'line-through' }}>
+                  ₹{product.original_price}
+                </span>
+              )}
+              <span style={{ fontSize: '11px', color: '#34D399', background: 'rgba(52, 211, 153, 0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
+                Tax Included &bull; In Stock
+              </span>
+            </div>
+
+            {/* Description */}
+            <p style={{ fontSize: '13px', lineHeight: 1.7, color: 'rgba(245, 235, 221, 0.85)', marginBottom: '28px' }}>
+              {product.description ||
+                'Handcrafted using 100% natural botanical soy wax infused with master perfumery fragrance oils. Designed to evoke serenity, warmth, and an intimate sensory atmosphere in living sanctuaries.'}
+            </p>
+
+            {/* Fragrance Architecture Pill Box */}
+            <div style={{ background: '#120F0C', border: '1px solid rgba(201, 164, 106, 0.2)', borderRadius: '8px', padding: '18px', marginBottom: '28px' }}>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}>
+                Olfactory & Fragrance Architecture
+              </div>
+              <div style={{ fontSize: '12px', color: '#F5EBDD', lineHeight: 1.5 }}>
+                {product.fragrance_notes ||
+                  'Top: Velvet Bergamot & Mandarin Blossom | Heart: Crushed Jasmine & Amber Woods | Base: Warm Madagascar Vanilla & Creamy Sandalwood'}
+              </div>
+              <div style={{ display: 'flex', gap: '16px', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(201, 164, 106, 0.1)', fontSize: '11px', color: '#B8A896' }}>
+                <span>Burn Time: ~45+ Hours</span>
+                <span>Wax: 100% Botanical Soy</span>
+                <span>Net Wt: 220g</span>
+              </div>
+            </div>
+
+            {/* Quantity Stepper & Action Buttons */}
+            <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: '#120F0C',
+                  border: '1px solid rgba(201, 164, 106, 0.3)',
+                  borderRadius: '6px',
+                  height: '48px'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedQty(Math.max(1, selectedQty - 1))}
+                  style={{ width: '40px', height: '100%', background: 'transparent', border: 'none', color: '#F5EBDD', fontSize: '16px', cursor: 'pointer' }}
+                >
+                  -
+                </button>
+                <span style={{ minWidth: '32px', textAlign: 'center', fontSize: '14px', fontWeight: 600 }}>
+                  {selectedQty}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedQty(selectedQty + 1)}
+                  style={{ width: '40px', height: '100%', background: 'transparent', border: 'none', color: '#F5EBDD', fontSize: '16px', cursor: 'pointer' }}
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  addToCart({
+                    id: product.id,
+                    sku: product.sku,
+                    name: product.name,
+                    slug: product.slug,
+                    price: product.price,
+                    original_price: product.original_price,
+                    primary_rel: product.primary_rel,
+                    category: product.category
+                  }, selectedQty);
+                  openCart();
+                }}
+                style={{
+                  flex: 1,
+                  minWidth: '220px',
+                  height: '48px',
+                  background: '#25D366',
+                  color: '#080705',
+                  border: 'none',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 15px rgba(37, 211, 102, 0.3)',
+                  transition: 'transform 0.2s ease'
+                }}
+              >
+                <span>💬 Buy via WhatsApp</span>
+              </button>
+            </div>
+
+            {/* Pincode Check Form */}
+            <div style={{ marginTop: '24px', padding: '16px', background: '#120F0C', borderRadius: '8px', border: '1px solid rgba(201, 164, 106, 0.12)' }}>
+              <span style={{ fontSize: '11px', color: '#B8A896', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', marginBottom: '8px' }}>
+                Check Pan-India Delivery Estimate
+              </span>
+              <form onSubmit={handleCheckPincode} style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  maxLength={6}
+                  placeholder="Enter 6-digit PIN code"
+                  value={pincode}
+                  onChange={e => setPincode(e.target.value.replace(/[^0-9]/g, ''))}
+                  style={{
+                    flex: 1,
+                    background: '#080705',
+                    border: '1px solid rgba(201, 164, 106, 0.25)',
+                    borderRadius: '4px',
+                    padding: '8px 12px',
+                    color: '#F5EBDD',
+                    fontSize: '12px',
+                    outline: 'none'
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    background: 'rgba(201, 164, 106, 0.15)',
+                    color: '#C9A46A',
+                    border: '1px solid rgba(201, 164, 106, 0.3)',
+                    borderRadius: '4px',
+                    padding: '8px 16px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Verify
+                </button>
+              </form>
+              {pincodeStatus && (
+                <div style={{ fontSize: '11px', color: pincodeStatus.startsWith('✓') ? '#34D399' : '#F87171', marginTop: '8px' }}>
+                  {pincodeStatus}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Related Creations Section */}
+        {relatedProducts.length > 0 && (
+          <div style={{ marginTop: '72px', paddingTop: '40px', borderTop: '1px solid rgba(201, 164, 106, 0.15)' }}>
+            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+              <span style={{ fontSize: '11px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.12em' }}>Complete The Ambiance</span>
+              <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '26px', color: '#F5EBDD', marginTop: '6px' }}>
+                Complementary Botanical Creations
+              </h2>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
+              {relatedProducts.map(rel => (
+                <Link
+                  key={rel.id}
+                  href={`/product/${rel.slug || rel.id}`}
+                  style={{ textDecoration: 'none', background: '#120F0C', border: '1px solid rgba(201, 164, 106, 0.2)', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+                >
+                  <div style={{ width: '100%', aspectRatio: '1/1', background: '#080705' }}>
+                    <img
+                      src={getProductImgSrc(rel.primary_rel)}
+                      alt={rel.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                  <div style={{ padding: '14px' }}>
+                    <div style={{ fontSize: '10px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{rel.category}</div>
+                    <div style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '14px', color: '#F5EBDD', fontWeight: 600, margin: '4px 0 8px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {rel.name}
+                    </div>
+                    <div style={{ color: '#C9A46A', fontWeight: 700, fontSize: '14px' }}>₹{rel.price}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

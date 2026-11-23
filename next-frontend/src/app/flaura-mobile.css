@@ -1,0 +1,248 @@
+/* ==========================================================================
+   FLAURA LUXURY DARK MOBILE SYSTEM & BOTTOM DOCK
+   ========================================================================== */
+
+/* Mobile Bottom Dock (Refined Dark Luxury) */
+.flaura-mobile-dock {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  background: rgba(14, 11, 8, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(201, 164, 106, 0.25);
+  z-index: 999;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.7);
+}
+
+@media (max-width: 768px) {
+  .flaura-mobile-dock {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+  }
+  body {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+.flaura-dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #B8A896;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  touch-action: manipulation;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.flaura-dock-btn:active {
+  transform: scale(0.92);
+}
+
+.flaura-dock-btn.active,
+.flaura-dock-btn:hover {
+  color: #C9A46A;
+}
+
+.flaura-dock-btn.active svg {
+  stroke: #C9A46A;
+  filter: drop-shadow(0 0 6px rgba(201, 164, 106, 0.4));
+}
+
+.flaura-dock-label {
+  font-family: var(--font-body, -apple-system, sans-serif);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.flaura-dock-badge {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #C9A46A;
+  color: #080705;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+
+/* Luxury Slide-Over Mobile Menu Drawer */
+.flaura-mobile-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.flaura-mobile-drawer.open {
+  visibility: visible;
+  opacity: 1;
+}
+
+.flaura-mobile-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 7, 5, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.flaura-mobile-panel {
+  position: relative;
+  width: 82%;
+  max-width: 340px;
+  height: 100%;
+  background: #120F0C;
+  border-right: 1px solid rgba(201, 164, 106, 0.25);
+  box-shadow: 10px 0 40px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 20px;
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+
+.flaura-mobile-drawer.open .flaura-mobile-panel {
+  transform: translateX(0);
+}
+
+/* Mobile Header & Responsive Tweaks */
+@media (max-width: 768px) {
+  .header-inner-exact {
+    height: 64px !important;
+    padding: 0 16px !important;
+  }
+
+  .nav-toggle-btn {
+    display: flex !important;
+    background: transparent;
+    border: none;
+    color: #F5EBDD;
+    cursor: pointer;
+    padding: 8px;
+    margin-right: 4px;
+  }
+
+  .nav-toggle-btn span {
+    background: #C9A46A !important;
+  }
+
+  .desktop-nav-exact {
+    display: none !important;
+  }
+
+  .brand-logo-img-real {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .brand-name-real {
+    font-size: 14px !important;
+    letter-spacing: 0.12em !important;
+  }
+
+  .brand-sub-real {
+    font-size: 7px !important;
+  }
+
+  /* Responsive Grids on Mobile */
+  .collections-exact-grid,
+  .bestsellers-grid-4,
+  .reels-dark-grid,
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  /* Typography on Mobile */
+  .hero-exact-title {
+    font-size: 2.2rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .section-title {
+    font-size: 1.9rem !important;
+  }
+
+  .hero-exact-inner {
+    padding: 36px 0 !important;
+    min-height: auto !important;
+  }
+
+  .product-card {
+    border-radius: 8px !important;
+  }
+
+  .product-info {
+    padding: 10px 12px !important;
+  }
+
+  .product-name {
+    font-size: 13px !important;
+  }
+
+  .price-current {
+    font-size: 13px !important;
+  }
+
+  .btn-quick-order {
+    font-size: 10px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .collections-exact-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Hide scrollbars for horizontal carousels while keeping smooth swipe */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Hamper Responsive Tweaks */
+@media (min-width: 769px) {
+  .mobile-hamper-bar {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .desktop-hamper-preview {
+    display: none !important;
+  }
+}

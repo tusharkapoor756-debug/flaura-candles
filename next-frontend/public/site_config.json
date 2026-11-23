@@ -1,0 +1,26 @@
+{
+  "announcement": "✦ FREE SHIPPING ON ORDERS ABOVE ₹999 ✦ HAND-POURED BOTANICAL LUXURY ✦",
+  "announcements": [
+    "✦ FREE PAN-INDIA COURIER ON ORDERS ABOVE ₹999 ✦",
+    "✦ HAND-POURED WITH 100% BOTANICAL SOY WAX & RARE ESSENCES ✦",
+    "✦ COMPLIMENTARY GOLD WAX SEAL ON ALL BESPOKE GIFT HAMPERS ✦",
+    "✦ USE CODE 'SANCTUARY10' FOR 10% OFF ON YOUR FIRST ORDER ✦"
+  ],
+  "announcementMode": "marquee",
+  "heroTagline": "A little luxury in every glow.",
+  "heroSubtitle": "Handcrafted scented candles to bring warmth, luxury and fragrance to your space.",
+  "heroImage": "/assets/reference_crops/hero_candle_full_scene.jpg",
+  "storyImage": "/assets/reference_crops/story_candle_hd.jpg",
+  "giftingImage": "/assets/reference_crops/gifting_boxes_hd.jpg",
+  "colFloralImage": "/assets/reference_crops/ref_col_floral_hd.jpg",
+  "colJarImage": "/assets/reference_crops/ref_col_jar_hd.jpg",
+  "colSculptImage": "/assets/reference_crops/ref_col_sculpt_hd.jpg",
+  "colHamperImage": "/assets/reference_crops/ref_col_hamper_hd.jpg",
+  "phone": "+91 99992 17589",
+  "email": "flaurascentedcandles@gmail.com",
+  "instagram": "@flaura_co",
+  "instagramUrl": "https://instagram.com/flaura_co",
+  "pinterestUrl": "",
+  "youtubeUrl": "",
+  "whatsapp": "919999217589"
+}
