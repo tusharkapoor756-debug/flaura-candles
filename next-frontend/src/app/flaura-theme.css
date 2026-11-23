@@ -7337,6 +7337,122 @@
     }
 
     /* ==========================================================================
+       EXTREME RESPONSIVE HARMONY (Foldables 280px-360px, iPad Mini / Tablets 768px-1024px)
+       ========================================================================== */
+    /* 1. Foldable Phones & Narrow Viewports (< 360px) */
+    @media (max-width: 360px) {
+      .container {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+      .hero-cinematic-headline {
+        font-size: 1.85rem !important;
+        line-height: 1.15 !important;
+      }
+      .hero-cinematic-desc {
+        font-size: 13px !important;
+      }
+      .collections-exact-grid,
+      .bestsellers-grid-4,
+      .reels-dark-grid,
+      .product-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+      .story-exact-headline,
+      .gifting-exact-headline {
+        font-size: 1.75rem !important;
+      }
+      .story-exact-landscape-img,
+      .gifting-exact-landscape-img {
+        max-height: 220px !important;
+      }
+      .brand-name-real {
+        font-size: 13px !important;
+      }
+      .btn-hero-exact,
+      .btn-story-outline-exact,
+      .btn-gifting-outline-exact {
+        width: 100% !important;
+        font-size: 10.5px !important;
+        padding: 10px 16px !important;
+      }
+    }
+
+    /* 2. Tablets & iPad Mini (700px - 1024px) */
+    @media (min-width: 701px) and (max-width: 1024px) {
+      .container {
+        max-width: 92% !important;
+        padding-left: 20px !important;
+        padding-right: 20px !important;
+      }
+      .collections-exact-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 18px !important;
+      }
+      .story-exact-outer,
+      .gifting-exact-outer {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center !important;
+        padding: 40px 16px !important;
+        width: 100% !important;
+        max-width: 760px !important;
+        margin: 0 auto !important;
+      }
+      .story-exact-visual,
+      .gifting-exact-visual {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        margin-bottom: 24px !important;
+      }
+      .story-exact-landscape-img,
+      .gifting-exact-landscape-img {
+        width: 100% !important;
+        max-width: 620px !important;
+        height: auto !important;
+        max-height: 380px !important;
+        object-fit: cover !important;
+        border-radius: 8px !important;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7) !important;
+      }
+      .story-exact-text,
+      .gifting-exact-text {
+        width: 100% !important;
+        max-width: 580px !important;
+        padding: 0 !important;
+        text-align: center !important;
+        margin: 0 auto !important;
+      }
+      .story-exact-headline,
+      .gifting-exact-headline {
+        font-size: 2.25rem !important;
+        line-height: 1.25 !important;
+        margin-bottom: 14px !important;
+      }
+      .story-exact-desc,
+      .gifting-exact-desc {
+        font-size: 15px !important;
+        line-height: 1.6 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        margin-bottom: 24px !important;
+      }
+      .btn-story-outline-exact,
+      .btn-gifting-outline-exact {
+        display: inline-block !important;
+        min-width: 200px !important;
+      }
+      .bestsellers-grid-4,
+      .product-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 16px !important;
+      }
+    }
+
+    /* ==========================================================================
        EXTREME LOW-SPEC MOBILE & LOW-BANDWIDTH PERFORMANCE ENHANCEMENTS
        ========================================================================== */
     @media (hover: none) and (pointer: coarse) {
