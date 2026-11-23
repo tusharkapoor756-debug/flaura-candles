@@ -103,6 +103,7 @@ interface HamperAdminConfig {
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'hampers' | 'reels' | 'orders' | 'whatsapp' | 'config' | 'invoice'>('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
@@ -538,32 +539,49 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="admin-viewport">
+    <div className={`admin-viewport ${mobileMenuOpen ? 'mobile-menu-active' : ''}`}>
+      {/* Mobile Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="admin-mobile-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* ================= LEFT LUXURY SIDEBAR ================= */}
-      <aside className="admin-sidebar">
+      <aside className={`admin-sidebar ${mobileMenuOpen ? 'open' : ''}`}>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-          <Link href="/" className="admin-sidebar-brand" style={{ marginBottom: '16px', paddingBottom: '16px' }}>
-            <img
-              src="/assets/logo/header_brand_logo.png?v=3"
-              alt="FLAURA Logo"
-              className="admin-sidebar-logo"
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.src.includes('header_brand_logo.webp')) {
-                  target.src = '/assets/logo/header_brand_logo.webp?v=3';
-                }
-              }}
-            />
-            <div>
-              <h1 className="admin-sidebar-title">FLAURA</h1>
-              <div className="admin-sidebar-sub">Studio Operations</div>
-            </div>
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid rgba(201, 164, 106, 0.15)' }}>
+            <Link href="/" className="admin-sidebar-brand" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
+              <img
+                src="/assets/logo/header_brand_logo.png?v=3"
+                alt="FLAURA Logo"
+                className="admin-sidebar-logo"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.includes('header_brand_logo.webp')) {
+                    target.src = '/assets/logo/header_brand_logo.webp?v=3';
+                  }
+                }}
+              />
+              <div>
+                <h1 className="admin-sidebar-title">FLAURA</h1>
+                <div className="admin-sidebar-sub">Studio Operations</div>
+              </div>
+            </Link>
+            <button
+              className="admin-sidebar-close-btn"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close menu"
+            >
+              ✕
+            </button>
+          </div>
 
           <div className="admin-nav-group-title" style={{ margin: '8px 0 10px 0' }}>Executive Modules</div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
             <button
-              onClick={() => setActiveTab('overview')}
+              onClick={() => { setActiveTab('overview'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
             >
               <span>
@@ -573,7 +591,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('products')}
+              onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'products' ? 'active' : ''}`}
             >
               <span>
@@ -584,7 +602,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('reels')}
+              onClick={() => { setActiveTab('reels'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'reels' ? 'active' : ''}`}
             >
               <span>
@@ -597,7 +615,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('hampers')}
+              onClick={() => { setActiveTab('hampers'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'hampers' ? 'active' : ''}`}
             >
               <span>
@@ -610,7 +628,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('orders')}
+              onClick={() => { setActiveTab('orders'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'orders' ? 'active' : ''}`}
             >
               <span>
@@ -621,7 +639,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('whatsapp')}
+              onClick={() => { setActiveTab('whatsapp'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'whatsapp' ? 'active' : ''}`}
             >
               <span>
@@ -632,7 +650,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('config')}
+              onClick={() => { setActiveTab('config'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'config' ? 'active' : ''}`}
             >
               <span>
@@ -642,7 +660,7 @@ export default function AdminDashboard() {
             </button>
 
             <button
-              onClick={() => setActiveTab('invoice')}
+              onClick={() => { setActiveTab('invoice'); setMobileMenuOpen(false); }}
               className={`admin-nav-item ${activeTab === 'invoice' ? 'active' : ''}`}
             >
               <span>
@@ -669,11 +687,20 @@ export default function AdminDashboard() {
       <div className="admin-main-container">
         {/* Top Header Bar */}
         <header className="admin-topbar">
-          <div className="admin-breadcrumb">
-            Sanctuary Console &nbsp;/&nbsp; <strong>{activeTab.toUpperCase()}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              className="admin-hamburger-btn"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+            >
+              <span className="admin-hamburger-icon">☰</span>
+            </button>
+            <div className="admin-breadcrumb">
+              Sanctuary Console &nbsp;/&nbsp; <strong>{activeTab.toUpperCase()}</strong>
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span style={{ fontSize: '12px', color: '#C9A46A' }}>
+          <div className="admin-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <span className="admin-topbar-pill" style={{ fontSize: '12px', color: '#C9A46A' }}>
               ✦ In-Card Video & Instagram Playback Enabled
             </span>
             <Link href="/" target="_blank" className="admin-view-store-btn">
