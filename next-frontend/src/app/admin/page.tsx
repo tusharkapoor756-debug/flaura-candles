@@ -246,6 +246,8 @@ export default function AdminDashboard() {
     { name: 'Pure Soy Blossom Urli Candle', qty: 2, price: 599 },
     { name: 'Luxury Ribbed Velvet Hamper Set', qty: 1, price: 1499 }
   ]);
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [skuSearchQuery, setSkuSearchQuery] = useState('');
   const [newItemName, setNewItemName] = useState('');
   const [newItemQty, setNewItemQty] = useState(1);
   const [newItemPrice, setNewItemPrice] = useState(499);
@@ -524,10 +526,27 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleSelectProductForInvoice = (prodId: string) => {
+    setSelectedProductId(prodId);
+    if (!prodId) {
+      setNewItemName('');
+      setNewItemPrice(499);
+      return;
+    }
+    const found = products.find(p => p.id === prodId);
+    if (found) {
+      const displayName = found.sku ? `[${found.sku}] ${found.name}` : found.name;
+      setNewItemName(displayName);
+      setNewItemPrice(found.price);
+    }
+  };
+
   const addInvoiceItem = () => {
     if (!newItemName.trim()) return;
     setInvoiceItems([...invoiceItems, { name: newItemName, qty: newItemQty, price: newItemPrice }]);
     setNewItemName('');
+    setSelectedProductId('');
+    setSkuSearchQuery('');
     setNewItemQty(1);
     setNewItemPrice(499);
   };
@@ -1820,39 +1839,100 @@ export default function AdminDashboard() {
                   </div>
 
                   <div style={{ borderTop: '1px solid rgba(201,164,106,0.15)', paddingTop: '16px', marginTop: '16px' }}>
-                    <label className="admin-label">Insert Item Into Bill</label>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <input
-                        type="text"
-                        placeholder="Item Title (e.g. Pure Soy Blossom Urli)"
-                        value={newItemName}
-                        onChange={e => setNewItemName(e.target.value)}
-                        className="admin-input"
-                      />
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <label className="admin-label" style={{ margin: 0 }}>Select Item From Inventory</label>
+                      <span style={{ fontSize: '10px', color: '#C9A46A' }}>✦ Auto-fills Price & SKU</span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {/* SKU / Name Search Filter for Dropdown */}
+                      <div style={{ position: 'relative' }}>
                         <input
-                          type="number"
-                          placeholder="Qty"
-                          min={1}
-                          value={newItemQty}
-                          onChange={e => setNewItemQty(Number(e.target.value))}
+                          type="text"
+                          placeholder="Search SKU (e.g. FL-TEA-001) or candle name..."
+                          value={skuSearchQuery}
+                          onChange={e => setSkuSearchQuery(e.target.value)}
                           className="admin-input"
+                          style={{ paddingRight: '28px', fontSize: '12px' }}
                         />
+                        {skuSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setSkuSearchQuery('')}
+                            style={{ position: 'absolute', right: '8px', top: '9px', background: 'transparent', border: 'none', color: '#A89886', cursor: 'pointer', fontSize: '11px' }}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Inventory Dropdown Selector */}
+                      <select
+                        value={selectedProductId}
+                        onChange={e => handleSelectProductForInvoice(e.target.value)}
+                        className="admin-select"
+                        style={{ fontSize: '12px', padding: '10px' }}
+                      >
+                        <option value="">-- Choose from Catalog ({products.length} candles) --</option>
+                        {products
+                          .filter(p => {
+                            if (!skuSearchQuery.trim()) return true;
+                            const q = skuSearchQuery.trim().toLowerCase();
+                            const skuM = p.sku && p.sku.toLowerCase().includes(q);
+                            const nameM = p.name && p.name.toLowerCase().includes(q);
+                            const catM = p.category && p.category.toLowerCase().includes(q);
+                            return skuM || nameM || catM;
+                          })
+                          .map(p => (
+                            <option key={p.id} value={p.id}>
+                              {p.sku ? `[${p.sku}] ` : ''}{p.name} — ₹{p.price}
+                            </option>
+                          ))}
+                      </select>
+
+                      {/* Item Title Preview / Custom Edit */}
+                      <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                        <label className="admin-label" style={{ fontSize: '9px', color: 'rgba(245,235,221,0.5)' }}>Item Name on Bill</label>
                         <input
-                          type="number"
-                          placeholder="Price (₹)"
-                          value={newItemPrice}
-                          onChange={e => setNewItemPrice(Number(e.target.value))}
+                          type="text"
+                          placeholder="Select above or type custom item name"
+                          value={newItemName}
+                          onChange={e => setNewItemName(e.target.value)}
                           className="admin-input"
                         />
                       </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                        <div>
+                          <label className="admin-label" style={{ fontSize: '9px', color: 'rgba(245,235,221,0.5)' }}>Quantity</label>
+                          <input
+                            type="number"
+                            placeholder="Qty"
+                            min={1}
+                            value={newItemQty}
+                            onChange={e => setNewItemQty(Number(e.target.value))}
+                            className="admin-input"
+                          />
+                        </div>
+                        <div>
+                          <label className="admin-label" style={{ fontSize: '9px', color: 'rgba(245,235,221,0.5)' }}>Price per unit (₹)</label>
+                          <input
+                            type="number"
+                            placeholder="Price (₹)"
+                            value={newItemPrice}
+                            onChange={e => setNewItemPrice(Number(e.target.value))}
+                            className="admin-input"
+                          />
+                        </div>
+                      </div>
+
                       <button
                         type="button"
                         onClick={addInvoiceItem}
                         className="admin-btn-secondary"
-                        style={{ justifyContent: 'center' }}
+                        style={{ justifyContent: 'center', marginTop: '4px' }}
                       >
-                        + Add To Bill
+                        + Add To Invoice Bill
                       </button>
                     </div>
                   </div>
