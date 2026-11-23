@@ -1285,7 +1285,55 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="admin-card-panel" style={{ padding: '0', overflow: 'hidden' }}>
+              {/* Mobile Orders Card List */}
+              <div className="admin-mobile-orders-list">
+                {orders.map(order => (
+                  <div key={order.id} className="admin-card-panel" style={{ padding: '14px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 700, fontSize: '13px' }}>
+                        {order.id}
+                      </span>
+                      <span style={{ fontWeight: 700, color: '#F5EBDD', fontSize: '15px' }}>
+                        ₹{order.amount}
+                      </span>
+                    </div>
+
+                    <div style={{ fontWeight: 600, color: '#F5EBDD', fontSize: '14px', marginBottom: '2px' }}>
+                      {order.customerName}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'rgba(245,235,221,0.5)', marginBottom: '8px' }}>
+                      📞 {order.phone} • 📍 {order.city}
+                    </div>
+
+                    <div style={{ background: '#0A0908', border: '1px solid rgba(201,164,106,0.15)', borderRadius: '6px', padding: '8px 10px', fontSize: '12px', color: 'rgba(245,235,221,0.85)', marginBottom: '10px' }}>
+                      {order.items}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '8px', borderTop: '1px solid rgba(201,164,106,0.1)' }}>
+                      <span style={{ fontSize: '11px', color: 'rgba(245,235,221,0.5)' }}>
+                        💳 {order.paymentMethod}
+                      </span>
+                      <select
+                        value={order.status}
+                        onChange={e => {
+                          const newStatus = e.target.value as OrderRecord['status'];
+                          setOrders(orders.map(o => (o.id === order.id ? { ...o, status: newStatus } : o)));
+                        }}
+                        className="admin-select"
+                        style={{ padding: '4px 8px', fontSize: '11px', width: 'auto' }}
+                      >
+                        <option value="New Order">New Order</option>
+                        <option value="Crafting">Crafting / Pouring</option>
+                        <option value="In Transit">In Transit</option>
+                        <option value="Delivered">Delivered</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop & Tablet Table */}
+              <div className="admin-card-panel admin-desktop-orders-table" style={{ padding: '0', overflow: 'hidden' }}>
                 <table className="admin-table">
                   <thead>
                     <tr>
@@ -1792,7 +1840,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '32px' }}>
+              <div className="admin-invoice-split-layout">
                 <div className="admin-card-panel">
                   <h3 className="admin-panel-title" style={{ marginBottom: '16px', paddingBottom: '10px', borderBottom: '1px solid rgba(201,164,106,0.15)' }}>
                     Client & Dispatch Info
@@ -2320,8 +2368,8 @@ export default function AdminDashboard() {
 
       {/* ================= MODAL: ADD / EDIT CANDLE (WITH WEBP AUTO COMPRESSION) ================= */}
       {editingProduct && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div className="admin-card-panel" style={{ width: '100%', maxWidth: '540px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px rgba(0,0,0,0.6)' }}>
+        <div className="admin-modal-backdrop">
+          <div className="admin-card-panel admin-modal-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(201,164,106,0.15)', paddingBottom: '12px', marginBottom: '20px' }}>
               <h3 className="admin-panel-title">
                 {editingProduct.id ? 'Edit Candle Creation' : 'Add New Botanical Creation'}
@@ -2483,8 +2531,8 @@ export default function AdminDashboard() {
 
       {/* ================= MODAL: ADD / EDIT REEL (INSTAGRAM LINK OR DIRECT VIDEO) ================= */}
       {editingReel && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div className="admin-card-panel" style={{ width: '100%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px rgba(0,0,0,0.6)' }}>
+        <div className="admin-modal-backdrop">
+          <div className="admin-card-panel admin-modal-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(201,164,106,0.15)', paddingBottom: '12px', marginBottom: '20px' }}>
               <h3 className="admin-panel-title">
                 {editingReel.id ? 'Edit Studio Reel' : 'Add New Studio Reel'}
