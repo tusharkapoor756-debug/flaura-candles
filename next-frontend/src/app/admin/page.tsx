@@ -405,13 +405,25 @@ export default function AdminDashboard() {
     };
   }, [products, orders]);
 
-  // Filtered Products
+  // Filtered Products: Search across SKU/Code, Name, Category, Fragrance notes, Description & Price
   const filteredProducts = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
     return products.filter(p => {
-      const matchesSearch =
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (p.discount_tag && p.discount_tag.toLowerCase().includes(searchTerm.toLowerCase()));
+      let matchesSearch = true;
+      if (query) {
+        const skuMatch = (p.sku && p.sku.toLowerCase().includes(query)) || false;
+        const idMatch = (p.id && p.id.toLowerCase().includes(query)) || false;
+        const nameMatch = (p.name && p.name.toLowerCase().includes(query)) || false;
+        const catMatch = (p.category && p.category.toLowerCase().includes(query)) || false;
+        const colMatch = (p.collection && p.collection.toLowerCase().includes(query)) || false;
+        const descMatch = (p.description && p.description.toLowerCase().includes(query)) || false;
+        const notesMatch = (p.fragrance_notes && p.fragrance_notes.toLowerCase().includes(query)) || false;
+        const tagMatch = (p.discount_tag && p.discount_tag.toLowerCase().includes(query)) || false;
+        const priceMatch = p.price !== undefined && p.price.toString().includes(query);
+
+        matchesSearch = skuMatch || idMatch || nameMatch || catMatch || colMatch || descMatch || notesMatch || tagMatch || priceMatch;
+      }
+
       const matchesCategory = categoryFilter === 'ALL' || p.category === categoryFilter;
       return matchesSearch && matchesCategory;
     });
@@ -942,7 +954,7 @@ export default function AdminDashboard() {
                 <div className="admin-search-wrap" style={{ flex: 1, position: 'relative' }}>
                   <input
                     type="text"
-                    placeholder="Search candles by title, category, or fragrance..."
+                    placeholder="Search by SKU code (e.g. FL-TEA-001), name, notes, or price..."
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                     className="admin-input"
