@@ -12,8 +12,6 @@ __pycache__/
 frontend/tests/
 frontend/assets/reference_storefront.b64
 reference_full_mockup.jpg
-*.png
-*.jpg.png
 
 # Ignore Next build caches
 next-frontend/.next/
