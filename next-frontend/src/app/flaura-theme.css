@@ -6921,10 +6921,12 @@
       .story-exact-outer {
         flex-direction: column;
         padding-left: 0;
+        padding-right: 0;
       }
       .gifting-exact-outer {
         flex-direction: column;
         padding-right: 0;
+        padding-left: 0;
       }
       .hero-exact-visual {
         order: 1;
@@ -6954,46 +6956,76 @@
       .story-exact-visual {
         order: 1;
         width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 0 16px;
       }
       .story-exact-landscape-img {
-        height: 240px;
+        width: 100%;
+        max-width: 680px;
+        height: clamp(260px, 42vw, 380px);
+        border-radius: 8px;
         mask-image: none;
         -webkit-mask-image: none;
       }
       .story-exact-text {
         order: 2;
         flex: 1 1 auto;
-        padding: 30px 20px 40px;
+        width: 100%;
+        max-width: 640px;
+        padding: 36px 20px 48px;
         text-align: center;
+        margin: 0 auto;
+      }
+      .story-exact-headline {
+        font-size: clamp(2rem, 4vw, 2.75rem);
       }
       .story-exact-desc {
         margin-left: auto;
         margin-right: auto;
+        max-width: 520px;
       }
       .btn-story-outline-exact {
-        width: 100%;
+        width: auto;
+        min-width: 200px;
         max-width: 280px;
       }
 
       .gifting-exact-visual {
         width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 0 16px;
       }
       .gifting-exact-landscape-img {
-        height: 240px;
+        width: 100%;
+        max-width: 680px;
+        height: clamp(260px, 42vw, 380px);
+        border-radius: 8px;
         mask-image: none;
         -webkit-mask-image: none;
       }
       .gifting-exact-text {
         flex: 1 1 auto;
-        padding: 30px 20px 40px;
+        width: 100%;
+        max-width: 640px;
+        padding: 36px 20px 48px;
         text-align: center;
+        margin: 0 auto;
+      }
+      .gifting-exact-headline {
+        font-size: clamp(2rem, 4vw, 2.75rem);
       }
       .gifting-exact-desc {
         margin-left: auto;
         margin-right: auto;
+        max-width: 520px;
       }
       .btn-gifting-outline-exact {
-        width: 100%;
+        width: auto;
+        min-width: 200px;
         max-width: 280px;
       }
     }
