@@ -256,7 +256,7 @@ export default function ShopPage() {
                       decoding="async"
                       className="product-thumb-img"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                        (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.webp';
                       }}
                     />
                     {product.discount_tag && (

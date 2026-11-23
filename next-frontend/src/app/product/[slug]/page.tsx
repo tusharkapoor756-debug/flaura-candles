@@ -70,7 +70,7 @@ export default function ProductDetailPage() {
   }, [slugParam]);
 
   const getProductImgSrc = (primary_rel?: string) => {
-    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.jpg';
+    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.webp';
     if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
     return `/products/${primary_rel}`;
   };
@@ -154,7 +154,7 @@ export default function ProductDetailPage() {
                 alt={product.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={e => {
-                  (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                  (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.webp';
                 }}
               />
               {product.discount_tag && (
@@ -213,7 +213,7 @@ export default function ProductDetailPage() {
                         alt={`${product.name} visual ${i + 1}`}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                          (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.webp';
                         }}
                       />
                     </div>

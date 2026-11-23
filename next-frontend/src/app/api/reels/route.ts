@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       category: body.category || 'Behind The Flame',
       instagramUrl: body.instagramUrl || '',
       videoUrl: body.videoUrl || '',
-      thumbnailUrl: body.thumbnailUrl || '/assets/reference_crops/story_candle_hd.jpg',
+      thumbnailUrl: body.thumbnailUrl || '/assets/reference_crops/story_candle_hd.webp',
       views: body.views || '1.2K',
       caption: body.caption || '',
       active: body.active !== undefined ? body.active : true

@@ -532,7 +532,7 @@ export default function AdminDashboard() {
   const invoiceGrandTotal = invoiceSubtotal + invoiceTax;
 
   const getProductImgSrc = (primary_rel?: string) => {
-    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.jpg';
+    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.webp';
     if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
     return `/products/${primary_rel}`;
   };
@@ -544,9 +544,15 @@ export default function AdminDashboard() {
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
           <Link href="/" className="admin-sidebar-brand" style={{ marginBottom: '16px', paddingBottom: '16px' }}>
             <img
-              src="/assets/logo/header_brand_logo.png"
+              src="/assets/logo/header_brand_logo.png?v=3"
               alt="FLAURA Logo"
               className="admin-sidebar-logo"
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.src.includes('header_brand_logo.webp')) {
+                  target.src = '/assets/logo/header_brand_logo.webp?v=3';
+                }
+              }}
             />
             <div>
               <h1 className="admin-sidebar-title">FLAURA</h1>
@@ -965,7 +971,7 @@ export default function AdminDashboard() {
                                 alt=""
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 onError={e => {
-                                  (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.jpg';
+                                  (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.webp';
                                 }}
                               />
                             </div>
@@ -1070,7 +1076,7 @@ export default function AdminDashboard() {
                         {reel.instagramUrl ? (
                           <div style={{ width: '100%', height: '100%', background: '#120F0C', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px', textAlign: 'center' }}>
                             <img
-                              src={reel.thumbnailUrl || '/assets/reference_crops/story_candle_hd.jpg'}
+                              src={reel.thumbnailUrl || '/assets/reference_crops/story_candle_hd.webp'}
                               alt=""
                               style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', inset: 0, opacity: 0.6 }}
                             />
@@ -1090,7 +1096,7 @@ export default function AdminDashboard() {
                           />
                         ) : (
                           <img
-                            src={reel.thumbnailUrl || '/assets/reference_crops/story_candle_hd.jpg'}
+                            src={reel.thumbnailUrl || '/assets/reference_crops/story_candle_hd.webp'}
                             alt=""
                           />
                         )}
@@ -1461,43 +1467,43 @@ export default function AdminDashboard() {
                         {
                           key: 'heroImage',
                           label: '1. Hero Background Cinematic Image',
-                          defaultSrc: '/assets/reference_crops/hero_candle_full_scene.jpg',
+                          defaultSrc: '/assets/reference_crops/hero_candle_full_scene.webp',
                           desc: 'Main visual banner behind hero headline'
                         },
                         {
                           key: 'storyImage',
                           label: '2. Editorial Story Candle Image',
-                          defaultSrc: '/assets/reference_crops/story_candle_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/story_candle_hd.webp',
                           desc: 'Visual for "More than a candle... It\'s an emotion"'
                         },
                         {
                           key: 'giftingImage',
                           label: '3. Custom Gifting Section Image',
-                          defaultSrc: '/assets/reference_crops/gifting_boxes_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/gifting_boxes_hd.webp',
                           desc: 'Visual beside the Bespoke Gifting Atelier section'
                         },
                         {
                           key: 'colFloralImage',
                           label: '4. Floral Collection Card Banner',
-                          defaultSrc: '/assets/reference_crops/ref_col_floral_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/ref_col_floral_hd.webp',
                           desc: 'Category card image for Floral & Botanical candles'
                         },
                         {
                           key: 'colJarImage',
                           label: '5. Jar Candles Banner',
-                          defaultSrc: '/assets/reference_crops/ref_col_jar_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/ref_col_jar_hd.webp',
                           desc: 'Category card image for Amber & Frosted Jar collection'
                         },
                         {
                           key: 'colSculptImage',
                           label: '6. Sculptural Banner',
-                          defaultSrc: '/assets/reference_crops/ref_col_sculpt_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/ref_col_sculpt_hd.webp',
                           desc: 'Category card image for Pillar & Sculptural art'
                         },
                         {
                           key: 'colHamperImage',
                           label: '7. Gift Hamper Banner',
-                          defaultSrc: '/assets/reference_crops/ref_col_hamper_hd.jpg',
+                          defaultSrc: '/assets/reference_crops/ref_col_hamper_hd.webp',
                           desc: 'Category card image for Curated Luxury Hampers'
                         }
                       ].map((item) => {

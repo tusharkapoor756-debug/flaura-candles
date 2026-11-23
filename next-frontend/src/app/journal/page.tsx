@@ -12,7 +12,7 @@ export default function JournalPage() {
       date: 'November 18, 2026',
       readTime: '4 min read',
       excerpt: 'Unlike paraffin candles derived from petroleum, pure soy wax burns cleaner, slower, and releases no harsh soot into your sanctuary.',
-      image: '/assets/reference_crops/ref_col_jar_hd.jpg'
+      image: '/assets/reference_crops/ref_col_jar_hd.webp'
     },
     {
       id: 'scent-layering-home',
@@ -21,7 +21,7 @@ export default function JournalPage() {
       date: 'November 12, 2026',
       readTime: '6 min read',
       excerpt: 'From refreshing floral top notes in your foyer to grounding sandalwood and amber in the master suite—how to curate an olfactory sanctuary.',
-      image: '/assets/reference_crops/story_candle_hd.jpg'
+      image: '/assets/reference_crops/story_candle_hd.webp'
     },
     {
       id: 'bespoke-wedding-favors',
@@ -30,7 +30,7 @@ export default function JournalPage() {
       date: 'October 29, 2026',
       readTime: '5 min read',
       excerpt: 'How personalised luxury scented hampers create cherished memories for your guests, handcrafted with customised seal cards and botanical elements.',
-      image: '/assets/reference_crops/gifting_boxes_hd.jpg'
+      image: '/assets/reference_crops/gifting_boxes_hd.webp'
     }
   ];
 

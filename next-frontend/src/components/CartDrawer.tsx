@@ -28,7 +28,7 @@ export default function CartDrawer() {
   const grandTotal = cartSubtotal + shippingFee;
 
   const getProductImgSrc = (primary_rel?: string) => {
-    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.jpg';
+    if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.webp';
     if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
     return `/products/${primary_rel}`;
   };

@@ -25,43 +25,43 @@ export default function HomePage() {
     }
     if (config.heroImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/hero_candle_full_scene.jpg',
+        '/assets/reference_crops/hero_candle_full_scene.webp',
         config.heroImage
       );
     }
     if (config.storyImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/story_candle_hd.jpg',
+        '/assets/reference_crops/story_candle_hd.webp',
         config.storyImage
       );
     }
     if (config.giftingImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/gifting_boxes_hd.jpg',
+        '/assets/reference_crops/gifting_boxes_hd.webp',
         config.giftingImage
       );
     }
     if (config.colFloralImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/ref_col_floral_hd.jpg',
+        '/assets/reference_crops/ref_col_floral_hd.webp',
         config.colFloralImage
       );
     }
     if (config.colJarImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/ref_col_jar_hd.jpg',
+        '/assets/reference_crops/ref_col_jar_hd.webp',
         config.colJarImage
       );
     }
     if (config.colSculptImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/ref_col_sculpt_hd.jpg',
+        '/assets/reference_crops/ref_col_sculpt_hd.webp',
         config.colSculptImage
       );
     }
     if (config.colHamperImage) {
       htmlContent = htmlContent.replace(
-        '/assets/reference_crops/ref_col_hamper_hd.jpg',
+        '/assets/reference_crops/ref_col_hamper_hd.webp',
         config.colHamperImage
       );
     }
