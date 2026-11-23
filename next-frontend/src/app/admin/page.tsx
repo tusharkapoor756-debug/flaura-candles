@@ -867,43 +867,81 @@ export default function AdminDashboard() {
                       View All &rarr;
                     </button>
                   </div>
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Order ID</th>
-                        <th>Client</th>
-                        <th>Location</th>
-                        <th>Status</th>
-                        <th style={{ textAlign: 'right' }}>Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orders.slice(0, 4).map(o => (
-                        <tr key={o.id}>
-                          <td style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 600 }}>{o.id}</td>
-                          <td>
-                            <div style={{ fontWeight: 600, color: '#F5EBDD' }}>{o.customerName}</div>
-                            <div style={{ fontSize: '10px', color: 'rgba(245,235,221,0.4)' }}>{o.items}</div>
-                          </td>
-                          <td style={{ color: 'rgba(245,235,221,0.6)' }}>{o.city}</td>
-                          <td>
-                            <span
-                              className={`admin-pill-status ${
-                                o.status === 'Delivered'
-                                  ? 'delivered'
-                                  : o.status === 'In Transit'
-                                  ? 'transit'
-                                  : 'crafting'
-                              }`}
-                            >
-                              {o.status}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right', fontWeight: 600, color: '#C9A46A' }}>₹{o.amount}</td>
+
+                  {/* Mobile Cards for Overview Recent Orders */}
+                  <div className="admin-mobile-overview-orders">
+                    {orders.slice(0, 4).map(o => (
+                      <div key={o.id} className="admin-overview-order-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 700, fontSize: '12px' }}>
+                            {o.id}
+                          </span>
+                          <span
+                            className={`admin-pill-status ${
+                              o.status === 'Delivered'
+                                ? 'delivered'
+                                : o.status === 'In Transit'
+                                ? 'transit'
+                                : 'crafting'
+                            }`}
+                          >
+                            {o.status}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                          <div>
+                            <div style={{ fontWeight: 600, color: '#F5EBDD', fontSize: '14px' }}>{o.customerName}</div>
+                            <div style={{ fontSize: '11px', color: 'rgba(245,235,221,0.5)' }}>📍 {o.city}</div>
+                          </div>
+                          <div style={{ fontWeight: 700, color: '#C9A46A', fontSize: '14px' }}>₹{o.amount}</div>
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'rgba(245,235,221,0.7)', marginTop: '4px', background: '#0A0908', padding: '6px 8px', borderRadius: '4px' }}>
+                          {o.items}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table for Overview */}
+                  <div className="admin-desktop-overview-table">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Order ID</th>
+                          <th>Client</th>
+                          <th>Location</th>
+                          <th>Status</th>
+                          <th style={{ textAlign: 'right' }}>Amount</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {orders.slice(0, 4).map(o => (
+                          <tr key={o.id}>
+                            <td style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 600 }}>{o.id}</td>
+                            <td>
+                              <div style={{ fontWeight: 600, color: '#F5EBDD' }}>{o.customerName}</div>
+                              <div style={{ fontSize: '10px', color: 'rgba(245,235,221,0.4)' }}>{o.items}</div>
+                            </td>
+                            <td style={{ color: 'rgba(245,235,221,0.6)' }}>{o.city}</td>
+                            <td>
+                              <span
+                                className={`admin-pill-status ${
+                                  o.status === 'Delivered'
+                                    ? 'delivered'
+                                    : o.status === 'In Transit'
+                                    ? 'transit'
+                                    : 'crafting'
+                                }`}
+                              >
+                                {o.status}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right', fontWeight: 600, color: '#C9A46A' }}>₹{o.amount}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
                 <div className="admin-card-panel">
