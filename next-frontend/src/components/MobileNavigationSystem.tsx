@@ -10,6 +10,11 @@ export default function MobileNavigationSystem() {
   const { openCart, cartCount } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Never render the public customer dock inside /admin
+  if (pathname && pathname.startsWith('/admin')) {
+    return null;
+  }
+
   // Hook into the existing header's #mobileMenuOpenBtn on pages
   React.useEffect(() => {
     const handleToggleClick = (e: MouseEvent) => {

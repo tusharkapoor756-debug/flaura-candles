@@ -697,6 +697,181 @@
   cursor: pointer;
 }
 
+/* Mobile Topbar Brand Logo */
+.admin-topbar-mobile-brand {
+  display: none;
+  align-items: center;
+  text-decoration: none;
+}
+
+.admin-topbar-mobile-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid #C9A46A;
+  object-fit: cover;
+  background-color: #1a1612;
+  box-shadow: 0 0 10px rgba(201, 164, 106, 0.25);
+}
+
+/* Mobile Product Cards (Replaces awkward horizontal table swipe on mobile) */
+.admin-mobile-product-list {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-mobile-prod-card {
+  background: #14110E;
+  border: 1px solid rgba(201, 164, 106, 0.2);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.admin-mobile-prod-card:active {
+  border-color: #C9A46A;
+  transform: scale(0.99);
+}
+
+.admin-mobile-prod-thumb {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 164, 106, 0.2);
+  background: #0A0908;
+}
+
+.admin-mobile-prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-mobile-prod-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-mobile-prod-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.admin-mobile-prod-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #F5EBDD;
+  margin: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-mobile-prod-price {
+  color: #C9A46A;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.admin-mobile-prod-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-mobile-prod-cat {
+  font-size: 11px;
+  color: rgba(245, 235, 221, 0.6);
+}
+
+.admin-mobile-prod-orig {
+  font-size: 11px;
+  color: rgba(245, 235, 221, 0.35);
+  text-decoration: line-through;
+}
+
+.admin-mobile-prod-tag {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(201, 164, 106, 0.15);
+  color: #C9A46A;
+  border: 1px solid rgba(201, 164, 106, 0.3);
+  font-weight: 600;
+}
+
+.admin-mobile-prod-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(201, 164, 106, 0.1);
+}
+
+.admin-mobile-stock-badge {
+  font-size: 10px;
+  color: #34D399;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10B981;
+}
+
+.admin-mobile-prod-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.admin-mobile-btn-edit {
+  background: rgba(201, 164, 106, 0.15);
+  border: 1px solid rgba(201, 164, 106, 0.3);
+  color: #C9A46A;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-mobile-btn-del {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #F87171;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Desktop & Tablet Table container */
+.admin-desktop-table-container {
+  display: block;
+}
+
 /* Tablets & Small Laptops (<= 1100px) */
 @media (max-width: 1100px) {
   .admin-kpi-grid {
@@ -765,6 +940,36 @@
   .admin-content-scroll {
     padding: 16px !important;
     height: calc(100vh - 60px) !important;
+  }
+
+  .admin-topbar-mobile-brand {
+    display: inline-flex !important;
+  }
+
+  /* Hide raw table and show rich mobile cards */
+  .admin-desktop-table-container {
+    display: none !important;
+  }
+
+  .admin-mobile-product-list {
+    display: flex !important;
+  }
+
+  /* Filter bar stacking on mobile */
+  .admin-filter-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 14px !important;
+  }
+
+  .admin-search-wrap {
+    width: 100% !important;
+    flex: none !important;
+  }
+
+  .admin-category-wrap {
+    width: 100% !important;
   }
 
   .admin-page-header {

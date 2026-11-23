@@ -687,7 +687,7 @@ export default function AdminDashboard() {
       <div className="admin-main-container">
         {/* Top Header Bar */}
         <header className="admin-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <button
               className="admin-hamburger-btn"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -695,16 +695,29 @@ export default function AdminDashboard() {
             >
               <span className="admin-hamburger-icon">☰</span>
             </button>
+            <Link href="/" className="admin-topbar-mobile-brand">
+              <img
+                src="/assets/logo/header_brand_logo.png?v=3"
+                alt="FLAURA"
+                className="admin-topbar-mobile-logo"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (!target.src.includes('header_brand_logo.webp')) {
+                    target.src = '/assets/logo/header_brand_logo.webp?v=3';
+                  }
+                }}
+              />
+            </Link>
             <div className="admin-breadcrumb">
-              Sanctuary Console &nbsp;/&nbsp; <strong>{activeTab.toUpperCase()}</strong>
+              Sanctuary &nbsp;/&nbsp; <strong>{activeTab.toUpperCase()}</strong>
             </div>
           </div>
-          <div className="admin-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div className="admin-topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <span className="admin-topbar-pill" style={{ fontSize: '12px', color: '#C9A46A' }}>
               ✦ In-Card Video & Instagram Playback Enabled
             </span>
             <Link href="/" target="_blank" className="admin-view-store-btn">
-              <span>View Storefront</span>
+              <span>Store</span>
               <span>↗</span>
             </Link>
           </div>
@@ -925,8 +938,8 @@ export default function AdminDashboard() {
               </div>
 
               {/* Filter Bar */}
-              <div className="admin-card-panel" style={{ marginBottom: '24px', padding: '16px 20px', display: 'flex', gap: '16px', alignItems: 'center' }}>
-                <div style={{ flex: 1, position: 'relative' }}>
+              <div className="admin-card-panel admin-filter-bar" style={{ marginBottom: '24px', padding: '16px 20px', display: 'flex', gap: '16px', alignItems: 'center' }}>
+                <div className="admin-search-wrap" style={{ flex: 1, position: 'relative' }}>
                   <input
                     type="text"
                     placeholder="Search candles by title, category, or fragrance..."
@@ -944,7 +957,7 @@ export default function AdminDashboard() {
                   )}
                 </div>
 
-                <div style={{ width: '260px' }}>
+                <div className="admin-category-wrap" style={{ width: '260px' }}>
                   <select
                     value={categoryFilter}
                     onChange={e => setCategoryFilter(e.target.value)}
@@ -960,8 +973,69 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Table */}
-              <div className="admin-card-panel" style={{ padding: '0', overflow: 'hidden' }}>
+              {/* Responsive Product Cards for Mobile */}
+              <div className="admin-mobile-product-list">
+                {loadingProducts ? (
+                  <div style={{ textAlign: 'center', padding: '40px', color: '#C9A46A' }}>
+                    Loading studio creations...
+                  </div>
+                ) : filteredProducts.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px', color: 'rgba(245,235,221,0.4)' }}>
+                    No candles match your search criteria.
+                  </div>
+                ) : (
+                  filteredProducts.map(product => (
+                    <div key={product.id} className="admin-mobile-prod-card">
+                      <div className="admin-mobile-prod-thumb">
+                        <img
+                          src={getProductImgSrc(product.primary_rel)}
+                          alt={product.name}
+                          onError={e => {
+                            (e.target as HTMLImageElement).src = '/assets/reference_crops/ref_col_floral_hd.webp';
+                          }}
+                        />
+                      </div>
+                      <div className="admin-mobile-prod-info">
+                        <div className="admin-mobile-prod-head">
+                          <h4 className="admin-mobile-prod-title">{product.name}</h4>
+                          <span className="admin-mobile-prod-price">₹{product.price}</span>
+                        </div>
+                        <div className="admin-mobile-prod-sub">
+                          <span className="admin-mobile-prod-cat">{product.category}</span>
+                          {product.original_price && (
+                            <span className="admin-mobile-prod-orig">₹{product.original_price}</span>
+                          )}
+                          {product.discount_tag && (
+                            <span className="admin-mobile-prod-tag">{product.discount_tag}</span>
+                          )}
+                        </div>
+                        <div className="admin-mobile-prod-footer">
+                          <span className="admin-mobile-stock-badge">
+                            <span className="admin-status-dot"></span> Available
+                          </span>
+                          <div className="admin-mobile-prod-actions">
+                            <button
+                              onClick={() => setEditingProduct(product)}
+                              className="admin-mobile-btn-edit"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(product.id, product.name)}
+                              className="admin-mobile-btn-del"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop & Tablet Table */}
+              <div className="admin-card-panel admin-desktop-table-container" style={{ padding: '0', overflow: 'hidden' }}>
                 <table className="admin-table">
                   <thead>
                     <tr>
