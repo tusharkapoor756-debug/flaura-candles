@@ -696,8 +696,37 @@ export default function CustomHamperPage() {
                   </div>
                 </div>
 
+                <style>{`
+                  @keyframes flauraShimmer {
+                    0% { background-position: -200% 0; }
+                    100% { background-position: 200% 0; }
+                  }
+                  .flaura-skeleton-shimmer {
+                    background: linear-gradient(90deg, #14110E 25%, #241D15 50%, #14110E 75%);
+                    background-size: 200% 100%;
+                    animation: flauraShimmer 1.5s infinite linear;
+                  }
+                `}</style>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-                  {hamperConfig.boxes.map(box => {
+                  {hamperConfig.boxes.length === 0 ? (
+                    [0, 1].map(sk => (
+                      <div
+                        key={sk}
+                        style={{
+                          background: '#120F0C',
+                          border: '1px solid rgba(201, 164, 106, 0.15)',
+                          borderRadius: '12px',
+                          padding: '14px'
+                        }}
+                      >
+                        <div className="flaura-skeleton-shimmer" style={{ width: '100%', height: '140px', borderRadius: '8px', marginBottom: '12px' }} />
+                        <div className="flaura-skeleton-shimmer" style={{ width: '70%', height: '16px', borderRadius: '4px', marginBottom: '8px' }} />
+                        <div className="flaura-skeleton-shimmer" style={{ width: '90%', height: '12px', borderRadius: '4px', marginBottom: '12px' }} />
+                        <div className="flaura-skeleton-shimmer" style={{ width: '30%', height: '16px', borderRadius: '4px' }} />
+                      </div>
+                    ))
+                  ) : (
+                    hamperConfig.boxes.map(box => {
                     const isSelected = selectedBox?.id === box.id;
                     return (
                       <div
@@ -750,7 +779,8 @@ export default function CustomHamperPage() {
                         </p>
                       </div>
                     );
-                  })}
+                  })
+                  )}
                 </div>
 
                 {/* Continue to Step 2 Button */}
