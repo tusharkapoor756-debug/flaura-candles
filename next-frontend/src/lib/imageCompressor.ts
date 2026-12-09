@@ -81,9 +81,9 @@ export async function compressImageToWebP(
  */
 export function getInstagramEmbedUrl(url: string): string {
   if (!url) return '';
-  const match = url.match(/(?:reel|p)\/([A-Za-z0-9_-]+)/);
+  const match = url.match(/(?:reels?|p|tv)\/([A-Za-z0-9_-]+)/);
   if (match && match[1]) {
-    return `https://www.instagram.com/reel/${match[1]}/embed/captioned/`;
+    return `https://www.instagram.com/reel/${match[1]}/embed/`;
   }
   return url;
 }
