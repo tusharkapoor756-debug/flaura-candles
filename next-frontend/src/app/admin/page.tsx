@@ -2355,7 +2355,43 @@ export default function AdminDashboard() {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '11px', color: '#888' }}>Image Path / URL</label>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                            <label style={{ fontSize: '11px', color: '#888' }}>Image Path / URL</label>
+                            <label
+                              style={{
+                                fontSize: '11px',
+                                color: '#0A0908',
+                                background: '#C9A46A',
+                                padding: '4px 10px',
+                                borderRadius: '4px',
+                                fontWeight: 700,
+                                cursor: uploadingImage ? 'wait' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                            >
+                              <span>{uploadingImage ? '⏳ Uploading...' : '📸 Upload Box Photo'}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                disabled={uploadingImage}
+                                style={{ display: 'none' }}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    setUploadingImage(true);
+                                    handlePhotoUploadWithCompression(file, 'homepage', (url) => {
+                                      const updated = [...hamperConfig.boxes];
+                                      updated[idx].image = url;
+                                      setHamperConfig({ ...hamperConfig, boxes: updated });
+                                    });
+                                  }
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
                           <input
                             type="text"
                             value={box.image}
