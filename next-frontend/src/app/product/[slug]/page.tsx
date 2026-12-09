@@ -24,6 +24,21 @@ interface Product {
   in_stock?: boolean;
 }
 
+const DEFAULT_FRAGRANCES = [
+  'Lavender',
+  'Cardamom',
+  'Vanilla',
+  'Sandalwood',
+  'Sweet Blossom',
+  'Ocean Bliss',
+  'Coffee',
+  'Clove',
+  'Jesmin',
+  'Orange',
+  'Rose',
+  'New fragrance',
+];
+
 export default function ProductDetailPage() {
   const params = useParams();
   const slugParam = params?.slug as string;
@@ -31,12 +46,27 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedQty, setSelectedQty] = useState(1);
+  const [fragranceOptions, setFragranceOptions] = useState<string[]>(DEFAULT_FRAGRANCES);
+  const [selectedFragrance, setSelectedFragrance] = useState<string>('Lavender');
+  const [personalizationNote, setPersonalizationNote] = useState<string>('');
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState<string>('');
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
 
   const { addToCart, openCart } = useCart();
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then(res => res.json())
+      .then(cfg => {
+        if (cfg && Array.isArray(cfg.fragrances) && cfg.fragrances.length > 0) {
+          setFragranceOptions(cfg.fragrances);
+          setSelectedFragrance(cfg.fragrances[0]);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch('/products.json')
@@ -86,7 +116,10 @@ export default function ProductDetailPage() {
 
   const handleBuyNowWhatsApp = () => {
     if (!product) return;
-    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order directly:%0A*Product:* ${encodeURIComponent(product.name)}%0A*Category:* ${encodeURIComponent(product.category)}%0A*Quantity:* ${selectedQty}%0A*Total Amount:* ₹${product.price * selectedQty}%0A%0APlease confirm availability & dispatch schedule.`;
+    const noteLine = personalizationNote.trim()
+      ? `%0A*Personalization:* ${encodeURIComponent(personalizationNote.trim())}`
+      : '';
+    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order directly:%0A*Product:* ${encodeURIComponent(product.name)}%0A*Category:* ${encodeURIComponent(product.category)}%0A*Fragrance:* ${encodeURIComponent(selectedFragrance)}${noteLine}%0A*Quantity:* ${selectedQty}%0A*Total Amount:* ₹${product.price * selectedQty}%0A%0APlease confirm availability & dispatch schedule.`;
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
   };
 
@@ -254,7 +287,7 @@ export default function ProductDetailPage() {
             </h1>
 
             {/* Pricing Section */}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', marginBottom: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', marginBottom: '10px' }}>
               <span style={{ fontSize: '28px', fontWeight: 700, color: '#C9A46A' }}>
                 ₹{product.price}
               </span>
@@ -268,30 +301,85 @@ export default function ProductDetailPage() {
               </span>
             </div>
 
-            {/* Description */}
-            <p style={{ fontSize: '13px', lineHeight: 1.7, color: 'rgba(245, 235, 221, 0.85)', marginBottom: '28px' }}>
-              {product.description ||
-                'Handcrafted using 100% natural botanical soy wax infused with master perfumery fragrance oils. Designed to evoke serenity, warmth, and an intimate sensory atmosphere in living sanctuaries.'}
-            </p>
+            <div style={{ fontSize: '12px', color: '#B8A896', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span>🚚</span>
+              <span>Delivery charges excluded.</span>
+            </div>
 
-            {/* Fragrance Architecture Pill Box */}
-            <div style={{ background: '#120F0C', border: '1px solid rgba(201, 164, 106, 0.2)', borderRadius: '8px', padding: '18px', marginBottom: '28px' }}>
-              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}>
-                Olfactory & Fragrance Architecture
-              </div>
-              <div style={{ fontSize: '12px', color: '#F5EBDD', lineHeight: 1.5 }}>
-                {product.fragrance_notes ||
-                  'Top: Velvet Bergamot & Mandarin Blossom | Heart: Crushed Jasmine & Amber Woods | Base: Warm Madagascar Vanilla & Creamy Sandalwood'}
-              </div>
-              <div style={{ display: 'flex', gap: '16px', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(201, 164, 106, 0.1)', fontSize: '11px', color: '#B8A896' }}>
-                <span>Burn Time: ~45+ Hours</span>
-                <span>Wax: 100% Botanical Soy</span>
-                <span>Net Wt: 220g</span>
-              </div>
+            <p style={{ fontSize: '13px', color: 'rgba(245, 235, 221, 0.85)', margin: '0 0 8px 0' }}>
+              Handmade soy wax, poured to order.
+            </p>
+            {product.dimensions && (
+              <p style={{ fontSize: '12px', color: '#C9A46A', margin: '0 0 20px 0' }}>
+                <strong>Size</strong> &middot; {product.dimensions}
+              </p>
+            )}
+
+            {/* CHOOSE YOUR FRAGRANCE */}
+            <div style={{ marginBottom: '18px', marginTop: product.dimensions ? '0' : '16px' }}>
+              <label
+                htmlFor="fragrance-select"
+                style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}
+              >
+                CHOOSE YOUR FRAGRANCE
+              </label>
+              <select
+                id="fragrance-select"
+                value={selectedFragrance}
+                onChange={e => setSelectedFragrance(e.target.value)}
+                style={{
+                  width: '100%',
+                  background: '#120F0C',
+                  border: '1px solid rgba(201, 164, 106, 0.35)',
+                  borderRadius: '6px',
+                  padding: '12px 14px',
+                  color: '#F5EBDD',
+                  fontSize: '13px',
+                  outline: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                {fragranceOptions.map(frag => (
+                  <option key={frag} value={frag} style={{ background: '#120F0C', color: '#F5EBDD' }}>
+                    {frag}
+                  </option>
+                ))}
+              </select>
+              <p style={{ fontSize: '11px', color: '#8A7A68', margin: '6px 0 0 0' }}>
+                If you require any other fragrance, please contact us on WhatsApp.
+              </p>
+            </div>
+
+            {/* PERSONALIZE THIS (optional) */}
+            <div style={{ marginBottom: '22px' }}>
+              <label
+                htmlFor="personalize-input"
+                style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}
+              >
+                PERSONALIZE THIS <span style={{ textTransform: 'none', color: '#8A7A68', fontWeight: 400 }}>optional</span>
+              </label>
+              <input
+                id="personalize-input"
+                type="text"
+                placeholder="Colour, a name to add, or a note"
+                value={personalizationNote}
+                onChange={e => setPersonalizationNote(e.target.value)}
+                style={{
+                  width: '100%',
+                  background: '#120F0C',
+                  border: '1px solid rgba(201, 164, 106, 0.35)',
+                  borderRadius: '6px',
+                  padding: '12px 14px',
+                  color: '#F5EBDD',
+                  fontSize: '13px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }}
+              />
             </div>
 
             {/* Quantity Stepper & Action Buttons */}
-            <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>
               <div
                 style={{
                   display: 'flex',
@@ -324,10 +412,11 @@ export default function ProductDetailPage() {
               <button
                 type="button"
                 onClick={() => {
+                  const noteSuffix = personalizationNote.trim() ? ` — ${personalizationNote.trim()}` : '';
                   addToCart({
-                    id: product.id,
+                    id: `${product.id}-${selectedFragrance}`,
                     sku: product.sku,
-                    name: product.name,
+                    name: `${product.name} (${selectedFragrance}${noteSuffix})`,
                     slug: product.slug,
                     price: product.price,
                     original_price: product.original_price,
@@ -338,9 +427,9 @@ export default function ProductDetailPage() {
                 }}
                 style={{
                   flex: 1,
-                  minWidth: '220px',
+                  minWidth: '200px',
                   height: '48px',
-                  background: '#25D366',
+                  background: '#C9A46A',
                   color: '#080705',
                   border: 'none',
                   borderRadius: '6px',
@@ -353,12 +442,67 @@ export default function ProductDetailPage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 4px 15px rgba(37, 211, 102, 0.3)',
-                  transition: 'transform 0.2s ease'
                 }}
               >
-                <span>💬 Buy via WhatsApp</span>
+                <span>🛍️</span>
+                <span>Add to Bag</span>
               </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleBuyNowWhatsApp}
+              style={{
+                width: '100%',
+                height: '46px',
+                background: 'transparent',
+                color: '#25D366',
+                border: '1px solid rgba(37, 211, 102, 0.5)',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                marginBottom: '24px'
+              }}
+            >
+              <span>💬</span>
+              <span>Buy via WhatsApp</span>
+            </button>
+
+            {/* Wax & Olfactory Specs */}
+            <div style={{ background: '#120F0C', border: '1px solid rgba(201, 164, 106, 0.2)', borderRadius: '8px', padding: '16px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', paddingBottom: '10px', borderBottom: '1px solid rgba(201, 164, 106, 0.1)', marginBottom: '10px' }}>
+                <span style={{ color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: '10px', fontWeight: 600 }}>Wax</span>
+                <span style={{ color: '#F5EBDD' }}>100% Natural Soy</span>
+              </div>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '6px' }}>
+                Olfactory &amp; Fragrance Architecture
+              </div>
+              <div style={{ fontSize: '12px', color: '#F5EBDD', lineHeight: 1.5 }}>
+                {product.fragrance_notes ||
+                  'Top: Velvet Bergamot & Mandarin Blossom | Heart: Crushed Jasmine & Amber Woods | Base: Warm Madagascar Vanilla & Creamy Sandalwood'}
+              </div>
+              <div style={{ display: 'flex', gap: '16px', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid rgba(201, 164, 106, 0.1)', fontSize: '11px', color: '#B8A896', flexWrap: 'wrap' }}>
+                <span>Burn Time: ~45+ Hours</span>
+                <span>Net Wt: {product.weight_grams || '220g'}</span>
+              </div>
+            </div>
+
+            {/* Full Description at the Bottom */}
+            <div style={{ borderTop: '1px solid rgba(201, 164, 106, 0.15)', paddingTop: '16px', marginBottom: '24px' }}>
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}>
+                Product Description
+              </div>
+              <p style={{ fontSize: '13px', lineHeight: 1.7, color: 'rgba(245, 235, 221, 0.85)', margin: 0 }}>
+                {product.description ||
+                  'Handcrafted using 100% natural botanical soy wax infused with master perfumery fragrance oils. Designed to evoke serenity, warmth, and an intimate sensory atmosphere in living sanctuaries.'}
+              </p>
             </div>
 
             {/* Pincode Check Form */}

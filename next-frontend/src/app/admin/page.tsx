@@ -43,6 +43,7 @@ interface SiteConfig {
   pinterestUrl?: string;
   youtubeUrl?: string;
   whatsapp: string;
+  fragrances?: string[];
 }
 
 interface OrderRecord {
@@ -137,8 +138,10 @@ export default function AdminDashboard() {
     phone: '+91 99992 17589',
     email: 'flaurascentedcandles@gmail.com',
     instagram: '@flaura_co',
-    whatsapp: '919999217589'
+    whatsapp: '919999217589',
+    fragrances: ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance']
   });
+  const [newFragranceInput, setNewFragranceInput] = useState('');
 
   // Filter & Search
   const [searchTerm, setSearchTerm] = useState('');
@@ -1660,6 +1663,72 @@ export default function AdminDashboard() {
                           placeholder="https://youtube.com/@channel (optional)"
                         />
                       </div>
+                    </div>
+                  </div>
+
+                  {/* ================= PRODUCT PAGE FRAGRANCE OPTIONS ================= */}
+                  <div style={{ background: '#0e0b09', border: '1px solid rgba(201,164,106,0.18)', borderRadius: '8px', padding: '16px', marginTop: '16px' }}>
+                    <h4 style={{ fontSize: '13px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+                      🕯️ Product Page Fragrance Dropdown Options
+                    </h4>
+                    <p style={{ fontSize: '11px', color: '#888', marginBottom: '12px' }}>
+                      Add or remove fragrances shown in the &quot;Choose Your Fragrance&quot; dropdown on every product page. Click Save below to publish live.
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                      {(config.fragrances || ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance']).map((frag, fIdx) => (
+                        <span
+                          key={`${frag}-${fIdx}`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            background: 'rgba(201,164,106,0.12)',
+                            border: '1px solid rgba(201,164,106,0.35)',
+                            color: '#F5EBDD',
+                            padding: '5px 10px',
+                            borderRadius: '20px',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span>{frag}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const current = config.fragrances || ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance'];
+                              setConfig({ ...config, fragrances: current.filter((_, idx) => idx !== fIdx) });
+                            }}
+                            style={{ background: 'transparent', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '12px', padding: 0, lineHeight: 1 }}
+                            aria-label={`Remove ${frag}`}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="Add new fragrance (e.g. Oud, Cinnamon)..."
+                        value={newFragranceInput}
+                        onChange={e => setNewFragranceInput(e.target.value)}
+                        className="admin-input"
+                        style={{ flex: 1 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const val = newFragranceInput.trim();
+                          if (!val) return;
+                          const current = config.fragrances || ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance'];
+                          if (!current.includes(val)) {
+                            setConfig({ ...config, fragrances: [...current, val] });
+                          }
+                          setNewFragranceInput('');
+                        }}
+                        className="admin-btn-secondary"
+                      >
+                        + Add Fragrance
+                      </button>
                     </div>
                   </div>
 
