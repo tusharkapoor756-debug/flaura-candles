@@ -42,7 +42,7 @@ export default function CartDrawer() {
     fetch('/api/config')
       .then(res => res.json())
       .then(cfg => {
-        if (cfg && Array.isArray(cfg.coupons)) {
+        if (cfg && Array.isArray(cfg.coupons) && cfg.coupons.length > 0) {
           setAvailableCoupons(cfg.coupons);
         }
       })
