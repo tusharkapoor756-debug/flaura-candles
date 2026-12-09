@@ -121,10 +121,18 @@ export default function CustomHamperPage() {
   const itemsSubtotal = selectedItems.reduce((sum, item) => sum + item.price, 0);
   const boxPrice = selectedBox ? selectedBox.price : 0;
   
-  // Tier Discount
-  const isDiscountEligible = selectedItems.length >= (hamperConfig.discountMinItems || 4);
+  // Tier Discount (0% disables discount; clamp to [0, 100])
+  const rawDiscountPercent = Number(hamperConfig.discountPercent ?? 10);
+  const discountPercent = Number.isFinite(rawDiscountPercent)
+    ? Math.min(100, Math.max(0, rawDiscountPercent))
+    : 10;
+  const rawDiscountMinItems = Number(hamperConfig.discountMinItems ?? 4);
+  const discountMinItems = Number.isFinite(rawDiscountMinItems)
+    ? Math.max(1, Math.floor(rawDiscountMinItems))
+    : 4;
+  const isDiscountEligible = discountPercent > 0 && selectedItems.length >= discountMinItems;
   const discountAmount = isDiscountEligible
-    ? Math.round((itemsSubtotal * (hamperConfig.discountPercent || 10)) / 100)
+    ? Math.round((itemsSubtotal * discountPercent) / 100)
     : 0;
 
   const totalHamperPrice = itemsSubtotal + boxPrice - discountAmount;
@@ -590,7 +598,7 @@ export default function CustomHamperPage() {
                 </div>
                 {discountAmount > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#34D399', marginBottom: '4px' }}>
-                    <span>Special Bundle Savings ({hamperConfig.discountPercent}%):</span>
+                    <span>Special Bundle Savings ({discountPercent}%):</span>
                     <span>-₹{discountAmount}</span>
                   </div>
                 )}
@@ -765,7 +773,7 @@ export default function CustomHamperPage() {
                       Selected: <strong style={{ color: '#C9A46A' }}>{selectedItems.length} of {maxSlots} items</strong>
                       {isDiscountEligible && (
                         <span style={{ marginLeft: '8px', color: '#34D399', fontWeight: 600 }}>
-                          ✦ {hamperConfig.discountPercent}% Hamper Savings Applied!
+                          ✦ {discountPercent}% Hamper Savings Applied!
                         </span>
                       )}
                     </p>

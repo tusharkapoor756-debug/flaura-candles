@@ -61,15 +61,34 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
+    const rawMaxItems = Number(body.maxItems ?? 6);
+    const maxItems = Number.isFinite(rawMaxItems) ? Math.max(1, Math.floor(rawMaxItems)) : 6;
+    const rawDiscountPercent = Number(body.discountPercent ?? 10);
+    const discountPercent = Number.isFinite(rawDiscountPercent)
+      ? Math.min(100, Math.max(0, rawDiscountPercent))
+      : 10;
+    const rawDiscountMinItems = Number(body.discountMinItems ?? 4);
+    const discountMinItems = Number.isFinite(rawDiscountMinItems)
+      ? Math.max(1, Math.floor(rawDiscountMinItems))
+      : 4;
+
+    const normalizedConfig = {
+      maxItems,
+      discountPercent,
+      discountMinItems,
+      boxes: Array.isArray(body.boxes) ? body.boxes : [],
+      seals: Array.isArray(body.seals) ? body.seals : [],
+    };
+
     // Sync to Supabase
     const { error: dbError } = await supabaseAdmin.from('hamper_config').upsert(
       {
         id: 'current',
-        max_items: body.maxItems ?? 6,
-        discount_percent: body.discountPercent ?? 10,
-        discount_min_items: body.discountMinItems ?? 4,
-        boxes: body.boxes ?? [],
-        seals: body.seals ?? [],
+        max_items: normalizedConfig.maxItems,
+        discount_percent: normalizedConfig.discountPercent,
+        discount_min_items: normalizedConfig.discountMinItems,
+        boxes: normalizedConfig.boxes,
+        seals: normalizedConfig.seals,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'id' }
@@ -80,7 +99,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      fs.writeFileSync(configPath, JSON.stringify(body, null, 2), 'utf8');
+      fs.writeFileSync(configPath, JSON.stringify(normalizedConfig, null, 2), 'utf8');
     } catch (fsErr) {
       console.warn('Local file write skipped:', fsErr);
     }
@@ -92,7 +111,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ success: true, config: body });
+    return NextResponse.json({ success: true, config: normalizedConfig });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ success: false, error: errorMsg }, { status: 500 });
