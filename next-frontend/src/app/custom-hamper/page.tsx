@@ -101,20 +101,24 @@ export default function CustomHamperPage() {
 
   const maxSlots = hamperConfig.maxItems || 6;
 
-  const toggleProductInHamper = (product: Product) => {
-    if (selectedItems.some(i => i.id === product.id)) {
-      setSelectedItems(selectedItems.filter(i => i.id !== product.id));
-    } else {
-      if (selectedItems.length >= maxSlots) {
-        alert(`You can select up to ${maxSlots} items for this luxury hamper. Remove an item to replace.`);
-        return;
-      }
-      setSelectedItems([...selectedItems, product]);
+  const addProductToHamper = (product: Product) => {
+    if (selectedItems.length >= maxSlots) {
+      alert(`You can select up to ${maxSlots} items for this luxury hamper. Remove an item to replace.`);
+      return;
     }
+    setSelectedItems(prev => [...prev, product]);
   };
 
-  const removeSelectedItem = (productId: string) => {
-    setSelectedItems(selectedItems.filter(i => i.id !== productId));
+  const decrementProductInHamper = (productId: string) => {
+    setSelectedItems(prev => {
+      const idx = prev.lastIndexOf(prev.find(i => i.id === productId)!);
+      if (idx === -1) return prev;
+      return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+    });
+  };
+
+  const removeSlotAtIndex = (slotIdx: number) => {
+    setSelectedItems(prev => prev.filter((_, i) => i !== slotIdx));
   };
 
   // Pricing & Discounts
@@ -171,7 +175,15 @@ export default function CustomHamperPage() {
       return;
     }
 
-    const itemsStr = selectedItems.map((i, idx) => `  ${idx + 1}. ${i.name} (₹${i.price})`).join('%0A');
+    const grouped = new Map<string, { product: Product; qty: number }>();
+    selectedItems.forEach(item => {
+      const existing = grouped.get(item.id);
+      if (existing) existing.qty += 1;
+      else grouped.set(item.id, { product: item, qty: 1 });
+    });
+    const itemsStr = Array.from(grouped.values())
+      .map(({ product, qty }, idx) => `  ${idx + 1}. ${qty > 1 ? `${qty} × ` : ''}${product.name} (₹${product.price * qty})`)
+      .join('%0A');
     const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order a *Custom Bespoke Luxury Hamper*:%0A%0A*🎁 Box Style:* ${encodeURIComponent(selectedBox.title)} (₹${selectedBox.price})%0A*🕯️ Chosen Creations (${selectedItems.length}/${maxSlots}):*%0A${itemsStr}%0A%0A*💌 Personal Calligraphy Note For:* ${encodeURIComponent(recipientName || 'Gift Recipient')}%0A*Message:* "${encodeURIComponent(giftNote || 'With warm glowing wishes')}"%0A*Wax Seal:* ${encodeURIComponent(selectedSeal)}%0A%0A*Total Hamper Value: ₹${totalHamperPrice}*%0A${discountAmount > 0 ? `(Includes Special Hamper Savings: -₹${discountAmount})%0A` : ''}(Free Pan-India Delivery & Gift Wrapping Included)%0A%0APlease confirm my booking!`;
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
   };
@@ -541,7 +553,7 @@ export default function CustomHamperPage() {
                           />
                           <button
                             type="button"
-                            onClick={() => removeSelectedItem(item.id)}
+                            onClick={() => removeSlotAtIndex(slotIndex)}
                             style={{
                               position: 'absolute',
                               top: '2px',
@@ -803,9 +815,9 @@ export default function CustomHamperPage() {
                       Tap any candle card below to add
                     </span>
                   ) : (
-                    selectedItems.map((item) => (
+                    selectedItems.map((item, pillIdx) => (
                       <div
-                        key={item.id}
+                        key={`${item.id}-${pillIdx}`}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -825,7 +837,7 @@ export default function CustomHamperPage() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            removeSelectedItem(item.id);
+                            removeSlotAtIndex(pillIdx);
                           }}
                           style={{
                             background: 'transparent',
@@ -887,17 +899,21 @@ export default function CustomHamperPage() {
                   }}
                 >
                   {filteredProducts.map(product => {
-                    const isSelected = selectedItems.some(i => i.id === product.id);
+                    const itemCount = selectedItems.filter(i => i.id === product.id).length;
+                    const isSelected = itemCount > 0;
+                    const isFull = selectedItems.length >= maxSlots;
                     return (
                       <div
                         key={product.id}
-                        onClick={() => toggleProductInHamper(product)}
+                        onClick={() => {
+                          if (!isSelected) addProductToHamper(product);
+                        }}
                         style={{
                           background: isSelected ? '#1C1610' : '#120F0C',
                           border: isSelected ? '2px solid #C9A46A' : '1px solid rgba(201, 164, 106, 0.18)',
                           borderRadius: '10px',
                           padding: '10px',
-                          cursor: 'pointer',
+                          cursor: isSelected ? 'default' : 'pointer',
                           transition: 'all 0.2s ease',
                           position: 'relative'
                         }}
@@ -916,9 +932,10 @@ export default function CustomHamperPage() {
                                 right: '6px',
                                 background: '#C9A46A',
                                 color: '#080705',
-                                width: '20px',
+                                minWidth: '20px',
                                 height: '20px',
-                                borderRadius: '50%',
+                                padding: '0 5px',
+                                borderRadius: '10px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -926,7 +943,7 @@ export default function CustomHamperPage() {
                                 fontWeight: 700
                               }}
                             >
-                              ✓
+                              {itemCount > 1 ? `${itemCount}×` : '✓'}
                             </div>
                           )}
                         </div>
@@ -936,20 +953,63 @@ export default function CustomHamperPage() {
                         <div style={{ fontSize: '12px', fontWeight: 600, color: '#F5EBDD', margin: '3px 0 4px 0', lineHeight: 1.25, height: '30px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                           {product.name}
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                           <span style={{ fontSize: '12px', color: '#C9A46A', fontWeight: 700 }}>₹{product.price}</span>
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              padding: '2px 8px',
-                              borderRadius: '4px',
-                              background: isSelected ? '#C9A46A' : 'rgba(201, 164, 106, 0.1)',
-                              color: isSelected ? '#080705' : '#C9A46A',
-                              fontWeight: 700
-                            }}
-                          >
-                            {isSelected ? 'Added' : '+ Add'}
-                          </span>
+                          {isSelected ? (
+                            <div
+                              onClick={e => e.stopPropagation()}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                background: '#C9A46A',
+                                color: '#080705',
+                                borderRadius: '5px',
+                                padding: '2px 6px',
+                                fontSize: '11px',
+                                fontWeight: 700
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => decrementProductInHamper(product.id)}
+                                aria-label={`Remove one ${product.name}`}
+                                style={{ background: 'transparent', border: 'none', color: '#080705', fontWeight: 800, cursor: 'pointer', padding: '0 3px', fontSize: '13px', lineHeight: 1 }}
+                              >
+                                −
+                              </button>
+                              <span>{itemCount}</span>
+                              <button
+                                type="button"
+                                disabled={isFull}
+                                onClick={() => addProductToHamper(product)}
+                                aria-label={`Add one more ${product.name}`}
+                                style={{ background: 'transparent', border: 'none', color: '#080705', fontWeight: 800, cursor: isFull ? 'not-allowed' : 'pointer', opacity: isFull ? 0.4 : 1, padding: '0 3px', fontSize: '13px', lineHeight: 1 }}
+                              >
+                                +
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={e => {
+                                e.stopPropagation();
+                                addProductToHamper(product);
+                              }}
+                              style={{
+                                fontSize: '10px',
+                                padding: '3px 8px',
+                                borderRadius: '4px',
+                                background: 'rgba(201, 164, 106, 0.12)',
+                                border: '1px solid rgba(201, 164, 106, 0.3)',
+                                color: '#C9A46A',
+                                fontWeight: 700,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              + Add
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -1404,7 +1464,7 @@ export default function CustomHamperPage() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <span style={{ fontSize: '12px', color: '#C9A46A', fontWeight: 600 }}>₹{item.price}</span>
                         <button
-                          onClick={() => removeSelectedItem(item.id)}
+                          onClick={() => removeSlotAtIndex(i)}
                           style={{ background: 'transparent', border: 'none', color: '#F87171', fontSize: '12px', cursor: 'pointer' }}
                         >
                           ✕
