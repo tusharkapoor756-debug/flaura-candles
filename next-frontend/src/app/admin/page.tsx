@@ -44,6 +44,13 @@ interface SiteConfig {
   youtubeUrl?: string;
   whatsapp: string;
   fragrances?: string[];
+  coupons?: {
+    code: string;
+    type: 'percent' | 'flat';
+    value: number;
+    minOrder: number;
+    active: boolean;
+  }[];
 }
 
 interface OrderRecord {
@@ -139,9 +146,14 @@ export default function AdminDashboard() {
     email: 'flaurascentedcandles@gmail.com',
     instagram: '@flaura_co',
     whatsapp: '919999217589',
-    fragrances: ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance']
+    fragrances: ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance'],
+    coupons: [{ code: 'WELCOME10', type: 'percent', value: 10, minOrder: 499, active: true }]
   });
   const [newFragranceInput, setNewFragranceInput] = useState('');
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponType, setNewCouponType] = useState<'percent' | 'flat'>('percent');
+  const [newCouponValue, setNewCouponValue] = useState(10);
+  const [newCouponMinOrder, setNewCouponMinOrder] = useState(499);
 
   // Filter & Search
   const [searchTerm, setSearchTerm] = useState('');
@@ -1728,6 +1740,138 @@ export default function AdminDashboard() {
                         className="admin-btn-secondary"
                       >
                         + Add Fragrance
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* ================= COUPON CODE MANAGER ================= */}
+                  <div style={{ background: '#0e0b09', border: '1px solid rgba(201,164,106,0.18)', borderRadius: '8px', padding: '16px', marginTop: '16px' }}>
+                    <h4 style={{ fontSize: '13px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+                      🎟️ Storefront Coupon Code Manager
+                    </h4>
+                    <p style={{ fontSize: '11px', color: '#888', marginBottom: '12px' }}>
+                      Create discount coupons (% or flat ₹) for Cart Checkout. Click Save below to publish live.
+                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
+                      {(config.coupons || []).map((c, cIdx) => (
+                        <div
+                          key={`${c.code}-${cIdx}`}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                            background: '#14110E',
+                            border: '1px solid rgba(201,164,106,0.2)',
+                            padding: '8px 12px',
+                            borderRadius: '6px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#C9A46A', fontSize: '13px' }}>{c.code}</span>
+                            <span style={{ fontSize: '12px', color: '#F5EBDD' }}>
+                              {c.type === 'percent' ? `${c.value}% OFF` : `₹${c.value} OFF`}
+                            </span>
+                            <span style={{ fontSize: '11px', color: '#888' }}>
+                              {c.minOrder > 0 ? `(Min ₹${c.minOrder})` : '(No min)'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated = [...(config.coupons || [])];
+                                updated[cIdx] = { ...updated[cIdx], active: !updated[cIdx].active };
+                                setConfig({ ...config, coupons: updated });
+                              }}
+                              style={{
+                                fontSize: '10px',
+                                padding: '3px 8px',
+                                borderRadius: '4px',
+                                border: `1px solid ${c.active ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)'}`,
+                                background: c.active ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
+                                color: c.active ? '#22C55E' : '#F87171',
+                                cursor: 'pointer',
+                                fontWeight: 600
+                              }}
+                            >
+                              {c.active ? '✓ Active' : 'Paused'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfig({
+                                  ...config,
+                                  coupons: (config.coupons || []).filter((_, idx) => idx !== cIdx)
+                                });
+                              }}
+                              style={{ background: 'transparent', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '12px' }}
+                            >
+                              🗑
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 0.8fr 0.9fr auto', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        placeholder="Code (e.g. DIWALI15)"
+                        value={newCouponCode}
+                        onChange={e => setNewCouponCode(e.target.value.toUpperCase())}
+                        className="admin-input"
+                        style={{ fontSize: '12px' }}
+                      />
+                      <select
+                        value={newCouponType}
+                        onChange={e => setNewCouponType(e.target.value as 'percent' | 'flat')}
+                        className="admin-select"
+                        style={{ fontSize: '12px' }}
+                      >
+                        <option value="percent">% Off</option>
+                        <option value="flat">Flat ₹ Off</option>
+                      </select>
+                      <input
+                        type="number"
+                        placeholder="Value"
+                        min={1}
+                        value={newCouponValue}
+                        onChange={e => setNewCouponValue(Number(e.target.value) || 0)}
+                        className="admin-input"
+                        style={{ fontSize: '12px' }}
+                      />
+                      <input
+                        type="number"
+                        placeholder="Min ₹"
+                        min={0}
+                        value={newCouponMinOrder}
+                        onChange={e => setNewCouponMinOrder(Number(e.target.value) || 0)}
+                        className="admin-input"
+                        style={{ fontSize: '12px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const code = newCouponCode.trim().toUpperCase();
+                          if (!code || newCouponValue <= 0) return;
+                          const current = config.coupons || [];
+                          if (current.some(c => c.code === code)) {
+                            alert('Coupon code already exists!');
+                            return;
+                          }
+                          setConfig({
+                            ...config,
+                            coupons: [...current, { code, type: newCouponType, value: newCouponValue, minOrder: newCouponMinOrder, active: true }]
+                          });
+                          setNewCouponCode('');
+                        }}
+                        className="admin-btn-secondary"
+                        style={{ padding: '10px 12px', fontSize: '11px' }}
+                      >
+                        + Add
                       </button>
                     </div>
                   </div>

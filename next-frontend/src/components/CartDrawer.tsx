@@ -1,8 +1,20 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+
+interface CouponItem {
+  code: string;
+  type: 'percent' | 'flat';
+  value: number;
+  minOrder: number;
+  active: boolean;
+}
+
+const DEFAULT_COUPONS: CouponItem[] = [
+  { code: 'WELCOME10', type: 'percent', value: 10, minOrder: 499, active: true }
+];
 
 export default function CartDrawer() {
   const { cart, isOpen, closeCart, removeFromCart, updateQuantity, cartSubtotal, cartCount, clearCart } = useCart();
@@ -19,13 +31,56 @@ export default function CartDrawer() {
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Coupon State
+  const [availableCoupons, setAvailableCoupons] = useState<CouponItem[]>(DEFAULT_COUPONS);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponItem | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch('/api/config')
+      .then(res => res.json())
+      .then(cfg => {
+        if (cfg && Array.isArray(cfg.coupons)) {
+          setAvailableCoupons(cfg.coupons);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const freeShippingThreshold = 999;
   const progressPercent = Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100));
   const diff = freeShippingThreshold - cartSubtotal;
   const shippingFee = cartSubtotal >= 999 ? 0 : 99;
-  const grandTotal = cartSubtotal + shippingFee;
+
+  const couponDiscount =
+    appliedCoupon && cartSubtotal >= (appliedCoupon.minOrder || 0)
+      ? appliedCoupon.type === 'percent'
+        ? Math.round((cartSubtotal * Math.min(100, Math.max(0, appliedCoupon.value))) / 100)
+        : Math.min(cartSubtotal, Math.max(0, appliedCoupon.value))
+      : 0;
+
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount) + shippingFee;
+
+  const handleApplyCoupon = () => {
+    setCouponError(null);
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    const found = availableCoupons.find(c => c.code.toUpperCase() === code && c.active);
+    if (!found) {
+      setCouponError('Invalid or expired coupon code.');
+      return;
+    }
+    if (cartSubtotal < (found.minOrder || 0)) {
+      setCouponError(`Minimum order ₹${found.minOrder} required for ${found.code}.`);
+      return;
+    }
+    setAppliedCoupon(found);
+    setCouponInput('');
+  };
 
   const getProductImgSrc = (primary_rel?: string) => {
     if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.webp';
@@ -99,7 +154,12 @@ export default function CartDrawer() {
 
     const addressFull = `${customerAddress.trim()}${customerCity ? `, ${customerCity.trim()}` : ''}${customerPincode ? ` - ${customerPincode.trim()}` : ''}`;
 
-    const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
+    const couponLine =
+      appliedCoupon && couponDiscount > 0
+        ? `🎟️ *Coupon (${appliedCoupon.code}):* -₹${couponDiscount}%0A`
+        : '';
+
+    const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A${couponLine}🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
 
     setSubmitting(false);
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
@@ -601,10 +661,91 @@ export default function CartDrawer() {
               background: '#0B0907'
             }}
           >
+            {/* Coupon Code Input */}
+            <div style={{ marginBottom: '12px' }}>
+              {appliedCoupon && couponDiscount > 0 ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    background: 'rgba(52, 211, 153, 0.1)',
+                    border: '1px solid rgba(52, 211, 153, 0.3)',
+                    borderRadius: '6px',
+                    padding: '6px 10px',
+                    fontSize: '11px'
+                  }}
+                >
+                  <span style={{ color: '#34D399', fontWeight: 600 }}>
+                    🎟️ {appliedCoupon.code} applied (-₹{couponDiscount})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponError(null);
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      placeholder="Coupon code (e.g. WELCOME10)"
+                      value={couponInput}
+                      onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                      style={{
+                        flex: 1,
+                        background: '#14110E',
+                        border: '1px solid rgba(201, 164, 106, 0.25)',
+                        borderRadius: '6px',
+                        padding: '8px 10px',
+                        color: '#F5EBDD',
+                        fontSize: '12px',
+                        outline: 'none'
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      style={{
+                        background: 'rgba(201, 164, 106, 0.15)',
+                        border: '1px solid rgba(201, 164, 106, 0.4)',
+                        color: '#C9A46A',
+                        borderRadius: '6px',
+                        padding: '0 14px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {couponError && (
+                    <div style={{ fontSize: '11px', color: '#F87171', marginTop: '4px' }}>
+                      {couponError}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px' }}>
               <span style={{ color: '#B8A896' }}>Subtotal:</span>
               <span style={{ fontWeight: 600 }}>₹{cartSubtotal}</span>
             </div>
+            {couponDiscount > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px', color: '#34D399' }}>
+                <span>Coupon Discount ({appliedCoupon?.code}):</span>
+                <span style={{ fontWeight: 600 }}>-₹{couponDiscount}</span>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '12px' }}>
               <span style={{ color: '#B8A896' }}>Shipping:</span>
               <span style={{ color: shippingFee === 0 ? '#34D399' : '#C9A46A', fontWeight: 600 }}>
