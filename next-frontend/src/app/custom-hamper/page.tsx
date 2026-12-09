@@ -63,12 +63,17 @@ export default function CustomHamperPage() {
   const { addToCart } = useCart();
 
   useEffect(() => {
-    Promise.all([
-      fetch('/products.json').then(res => res.json()),
-      fetch('/api/hamper-config').then(res => res.json())
-    ])
-      .then(([prodData, confData]) => {
+    fetch('/products.json')
+      .then(res => res.json())
+      .then(prodData => {
         if (Array.isArray(prodData)) setProducts(prodData);
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
+
+    fetch('/api/hamper-config')
+      .then(res => res.json())
+      .then(confData => {
         if (confData && Array.isArray(confData.boxes)) {
           setHamperConfig(confData);
           if (confData.boxes.length > 0) {
@@ -79,8 +84,7 @@ export default function CustomHamperPage() {
           }
         }
       })
-      .catch(err => console.error(err))
-      .finally(() => setLoading(false));
+      .catch(err => console.error(err));
   }, []);
 
   const getProductImgSrc = (primary_rel?: string) => {
@@ -922,6 +926,8 @@ export default function CustomHamperPage() {
                           <img
                             src={getProductImgSrc(product.primary_rel)}
                             alt={product.name}
+                            loading="lazy"
+                            decoding="async"
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           />
                           {isSelected && (
