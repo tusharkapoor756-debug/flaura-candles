@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import initialProductsData from '../../../public/products.json';
 import DynamicAnnouncementBar from '@/components/DynamicAnnouncementBar';
 
 interface Product {
@@ -37,8 +38,9 @@ interface HamperConfig {
 }
 
 export default function CustomHamperPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>(initialProductsData as Product[]);
+  const [loading, setLoading] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1); // 1: Box, 2: Candles, 3: Card & Order
 
   const [hamperConfig, setHamperConfig] = useState<HamperConfig>({
@@ -102,6 +104,10 @@ export default function CustomHamperPage() {
     if (activeCategory === 'ALL') return products;
     return products.filter(p => p.category === activeCategory);
   }, [products, activeCategory]);
+
+  const visibleProducts = useMemo(() => {
+    return filteredProducts.slice(0, visibleCount);
+  }, [filteredProducts, visibleCount]);
 
   const maxSlots = hamperConfig.maxItems || 6;
 
@@ -902,7 +908,7 @@ export default function CustomHamperPage() {
                     marginBottom: '24px'
                   }}
                 >
-                  {filteredProducts.map(product => {
+                  {visibleProducts.map(product => {
                     const itemCount = selectedItems.filter(i => i.id === product.id).length;
                     const isSelected = itemCount > 0;
                     const isFull = selectedItems.length >= maxSlots;
@@ -1021,6 +1027,29 @@ export default function CustomHamperPage() {
                     );
                   })}
                 </div>
+
+                {filteredProducts.length > visibleCount && (
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(prev => prev + 10)}
+                      style={{
+                        background: 'rgba(201, 164, 106, 0.12)',
+                        border: '1px solid rgba(201, 164, 106, 0.4)',
+                        color: '#C9A46A',
+                        padding: '10px 24px',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Show More Candles ({filteredProducts.length - visibleCount} remaining)
+                    </button>
+                  </div>
+                )}
 
                 {/* Navigation Buttons */}
                 <div style={{ display: 'flex', gap: '12px', borderTop: '1px solid rgba(201, 164, 106, 0.2)', paddingTop: '16px' }}>
