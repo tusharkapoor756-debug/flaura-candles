@@ -147,7 +147,7 @@ export default function AdminDashboard() {
     instagram: '@flaura_co',
     whatsapp: '919999217589',
     fragrances: ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance'],
-    coupons: [{ code: 'WELCOME10', type: 'percent', value: 10, minOrder: 499, active: true }]
+    coupons: []
   });
   const [newFragranceInput, setNewFragranceInput] = useState('');
   const [newCouponCode, setNewCouponCode] = useState('');

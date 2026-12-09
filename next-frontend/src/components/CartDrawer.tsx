@@ -32,7 +32,7 @@ export default function CartDrawer() {
   const [submitting, setSubmitting] = useState(false);
 
   // Coupon State
-  const [availableCoupons, setAvailableCoupons] = useState<CouponItem[]>(DEFAULT_COUPONS);
+  const [availableCoupons, setAvailableCoupons] = useState<CouponItem[]>([]);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<CouponItem | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export default function CartDrawer() {
     fetch('/api/config')
       .then(res => res.json())
       .then(cfg => {
-        if (cfg && Array.isArray(cfg.coupons) && cfg.coupons.length > 0) {
+        if (cfg && Array.isArray(cfg.coupons)) {
           setAvailableCoupons(cfg.coupons);
         }
       })
