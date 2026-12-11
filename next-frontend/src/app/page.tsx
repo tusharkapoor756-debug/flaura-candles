@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { getSiteConfig } from '@/lib/data';
 import DynamicAnnouncementBar from '@/components/DynamicAnnouncementBar';
+import StudioReelsSection from '@/components/StudioReelsSection';
 
 export default function HomePage() {
   const filePath = path.join(process.cwd(), 'src', 'app', 'flaura-raw-home.html');
@@ -98,13 +99,24 @@ export default function HomePage() {
     console.error('Error hydrating home page from config:', err);
   }
 
+  const reelsSplitRegex = /<div class="reels-dark-grid">[\s\S]*?<\/div>\s*(?=<\/section>)/;
+  const parts = htmlContent.split(reelsSplitRegex);
+
   return (
     <>
       <DynamicAnnouncementBar />
-      <div
-        id="flaura-production-storefront"
-        dangerouslySetInnerHTML={{ __html: htmlContent }}
-      />
+      {parts.length === 2 ? (
+        <div id="flaura-production-storefront">
+          <div dangerouslySetInnerHTML={{ __html: parts[0] }} />
+          <StudioReelsSection />
+          <div dangerouslySetInnerHTML={{ __html: parts[1] }} />
+        </div>
+      ) : (
+        <div
+          id="flaura-production-storefront"
+          dangerouslySetInnerHTML={{ __html: htmlContent }}
+        />
+      )}
     </>
   );
 }
