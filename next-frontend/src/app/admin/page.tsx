@@ -624,7 +624,7 @@ export default function AdminDashboard() {
             </button>
           </div>
 
-          <div className="admin-nav-group-title" style={{ margin: '8px 0 10px 0' }}>Executive Modules</div>
+          <div className="admin-nav-group-title" style={{ margin: '8px 0 10px 0' }}>Store Management</div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
             <button
               onClick={() => { setActiveTab('overview'); setMobileMenuOpen(false); }}
@@ -632,7 +632,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">📊</span>
-                Dashboard Overview
+                Dashboard
               </span>
             </button>
 
@@ -642,7 +642,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">🕯️</span>
-                Catalog & Products
+                All Products
               </span>
               <span className="admin-badge">{products.length}</span>
             </button>
@@ -653,7 +653,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">🎬</span>
-                Studio Reels & Video
+                Reels & Videos
               </span>
               <span className="admin-badge" style={{ background: 'rgba(201,164,106,0.2)', color: '#C9A46A' }}>
                 {reels.length}
@@ -666,7 +666,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">🎁</span>
-                Hamper Studio
+                Gift Hampers
               </span>
               <span className="admin-badge" style={{ background: 'rgba(201,164,106,0.2)', color: '#C9A46A' }}>
                 {hamperConfig.boxes.length} Boxes
@@ -679,7 +679,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">📦</span>
-                Studio Commissions
+                Customer Orders
               </span>
               <span className="admin-badge">{orders.length}</span>
             </button>
@@ -690,7 +690,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">💬</span>
-                WhatsApp Leads
+                WhatsApp Inquiries
               </span>
               <span className="admin-badge" style={{ background: 'rgba(37,211,102,0.15)', color: '#25D366' }}>3</span>
             </button>
@@ -701,7 +701,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">📢</span>
-                Marquee & Settings
+                Website & Coupons
               </span>
             </button>
 
@@ -711,7 +711,7 @@ export default function AdminDashboard() {
             >
               <span>
                 <span className="admin-nav-item-icon">🧾</span>
-                Client Tax Invoice
+                Create Invoice (Bill)
               </span>
             </button>
           </nav>
