@@ -2857,7 +2857,7 @@ export default function AdminDashboard() {
 
               {/* DIRECT VIDEO UPLOAD OPTION */}
               <div className="admin-input-group">
-                <label className="admin-label">Direct Video File (MP4, MOV)</label>
+                <label className="admin-label">Direct Video File (MP4, MOV &bull; Max 4.5 MB)</label>
                 <input
                   type="file"
                   accept="video/*"
@@ -2866,6 +2866,12 @@ export default function AdminDashboard() {
                   onChange={e => {
                     const file = e.target.files?.[0];
                     if (file) {
+                      if (file.size > 4.5 * 1024 * 1024) {
+                        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+                        alert(`⚠️ Video size (${sizeMB} MB) 4.5 MB se badi hai! Kripya 4.5 MB se chhoti MP4 video upload karein ya Instagram Reel link paste karein.`);
+                        e.target.value = '';
+                        return;
+                      }
                       setUploadingReelMedia(true);
                       handleVideoUpload(file, url => {
                         setEditingReel({ ...editingReel, videoUrl: url });
