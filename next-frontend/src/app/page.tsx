@@ -4,6 +4,8 @@ import { getSiteConfig } from '@/lib/data';
 import DynamicAnnouncementBar from '@/components/DynamicAnnouncementBar';
 import StudioReelsSection from '@/components/StudioReelsSection';
 
+export const dynamic = 'force-dynamic';
+
 export default function HomePage() {
   const filePath = path.join(process.cwd(), 'src', 'app', 'flaura-raw-home.html');
   let htmlContent = fs.readFileSync(filePath, 'utf-8');
@@ -99,7 +101,7 @@ export default function HomePage() {
     console.error('Error hydrating home page from config:', err);
   }
 
-  const reelsSplitRegex = /<div class="reels-dark-grid">[\s\S]*?<\/div>\s*(?=<\/section>)/;
+  const reelsSplitRegex = /<section class="reels-dark-section" id="reels">[\s\S]*?<\/section>/;
   const parts = htmlContent.split(reelsSplitRegex);
 
   return (
