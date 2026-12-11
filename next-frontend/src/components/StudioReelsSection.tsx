@@ -47,6 +47,38 @@ const DEFAULT_REELS: ReelItem[] = [
 export default function StudioReelsSection() {
   const [reels, setReels] = useState<ReelItem[]>(DEFAULT_REELS);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [resolvedVideos, setResolvedVideos] = useState<Record<string, string | null>>({});
+  const [failedVideos, setFailedVideos] = useState<Record<string, boolean>>({});
+
+  const handleCardClick = async (reel: ReelItem) => {
+    const hasMedia = Boolean(reel.instagramUrl || reel.videoUrl);
+    if (!hasMedia || playingId === reel.id) return;
+
+    if (reel.videoUrl) {
+      setPlayingId(reel.id);
+      return;
+    }
+
+    if (reel.instagramUrl) {
+      if (reel.id in resolvedVideos) {
+        setPlayingId(reel.id);
+        return;
+      }
+
+      setPlayingId(reel.id);
+      setLoadingId(reel.id);
+      try {
+        const res = await fetch(`/api/instagram-video?url=${encodeURIComponent(reel.instagramUrl)}`);
+        const data = await res.json();
+        setResolvedVideos(prev => ({ ...prev, [reel.id]: data?.videoUrl || null }));
+      } catch {
+        setResolvedVideos(prev => ({ ...prev, [reel.id]: null }));
+      } finally {
+        setLoadingId(prev => (prev === reel.id ? null : prev));
+      }
+    }
+  };
 
   useEffect(() => {
     fetch('/api/reels')
@@ -73,20 +105,35 @@ export default function StudioReelsSection() {
         <div className="reels-dark-grid">
       {reels.map(reel => {
         const isPlaying = playingId === reel.id;
+        const isLoading = loadingId === reel.id;
+        const directVideoUrl = !failedVideos[reel.id]
+          ? reel.videoUrl || resolvedVideos[reel.id] || null
+          : null;
         const hasMedia = Boolean(reel.instagramUrl || reel.videoUrl);
 
         return (
           <div
             key={reel.id}
             className="reel-dark-card"
-            onClick={() => {
-              if (!isPlaying && hasMedia) {
-                setPlayingId(reel.id);
-              }
-            }}
+            onClick={() => handleCardClick(reel)}
             style={{ cursor: hasMedia ? 'pointer' : 'default' }}
           >
-            {isPlaying && reel.instagramUrl ? (
+            {isPlaying && isLoading ? (
+              <div style={{ position: 'relative', width: '100%', height: '100%', background: '#080705', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e5d5b7', fontSize: '0.9rem' }}>
+                Loading reel...
+              </div>
+            ) : isPlaying && directVideoUrl ? (
+              <video
+                src={directVideoUrl}
+                poster={reel.thumbnailUrl}
+                controls
+                autoPlay
+                playsInline
+                loop
+                onError={() => setFailedVideos(prev => ({ ...prev, [reel.id]: true }))}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#080705' }}
+              />
+            ) : isPlaying && reel.instagramUrl ? (
               <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#080705' }}>
                 <iframe
                   src={getInstagramEmbedUrl(reel.instagramUrl)}
@@ -104,15 +151,6 @@ export default function StudioReelsSection() {
                   title={reel.title}
                 />
               </div>
-            ) : isPlaying && reel.videoUrl ? (
-              <video
-                src={reel.videoUrl}
-                poster={reel.thumbnailUrl}
-                controls
-                autoPlay
-                playsInline
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
             ) : (
               <>
                 <img
