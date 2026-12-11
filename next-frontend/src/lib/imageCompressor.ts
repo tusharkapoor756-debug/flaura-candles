@@ -91,7 +91,7 @@ export function getInstagramEmbedUrl(url: string): string {
 export function getYouTubeEmbedUrl(url: string): string | null {
   if (!url) return null;
   const match = url.match(
-    /(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
+    /(?:youtube\.com\/(?:shorts\/|watch\?(?:[^&]+&)*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i
   );
   if (match && match[1]) {
     return `https://www.youtube.com/embed/${match[1]}?autoplay=1&rel=0&playsinline=1`;
