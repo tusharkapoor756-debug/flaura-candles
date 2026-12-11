@@ -63,7 +63,14 @@ export default function StudioReelsSection() {
   }, []);
 
   return (
-    <div className="reels-dark-grid">
+    <section className="reels-dark-section" id="reels">
+      <div className="container">
+        <div className="reels-dark-header">
+          <span className="reels-dark-kicker">Behind The Flame</span>
+          <h2 className="reels-dark-title">Flaura Reels: <strong>Studio Moments</strong></h2>
+          <p className="reels-dark-subtitle">Experience the sensory rhythm of our pouring room, wick trimming rituals, and warm evening glows. Tap any card to play directly in-frame.</p>
+        </div>
+        <div className="reels-dark-grid">
       {reels.map(reel => {
         const isPlaying = playingId === reel.id;
         const hasMedia = Boolean(reel.instagramUrl || reel.videoUrl);
@@ -132,17 +139,21 @@ export default function StudioReelsSection() {
                 />
                 <div className="reel-dark-overlay"></div>
                 <span className="reel-dark-badge">{reel.category}</span>
-                <div className="reel-play-btn">
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="5 3 19 12 5 21 5 3" />
-                  </svg>
-                </div>
+                {hasMedia && (
+                  <div className="reel-play-btn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                  </div>
+                )}
                 <div className="reel-dark-title">{reel.title}</div>
               </>
             )}
           </div>
         );
       })}
-    </div>
+        </div>
+      </div>
+    </section>
   );
 }
