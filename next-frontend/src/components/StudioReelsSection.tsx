@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getInstagramEmbedUrl } from '@/lib/imageCompressor';
+import { getInstagramEmbedUrl, getYouTubeEmbedUrl } from '@/lib/imageCompressor';
 
 interface ReelItem {
   id: string;
@@ -109,6 +109,7 @@ export default function StudioReelsSection() {
         const directVideoUrl = !failedVideos[reel.id]
           ? reel.videoUrl || resolvedVideos[reel.id] || null
           : null;
+        const ytEmbedUrl = reel.instagramUrl ? getYouTubeEmbedUrl(reel.instagramUrl) : null;
         const hasMedia = Boolean(reel.instagramUrl || reel.videoUrl);
 
         return (
@@ -118,7 +119,15 @@ export default function StudioReelsSection() {
             onClick={() => handleCardClick(reel)}
             style={{ cursor: hasMedia ? 'pointer' : 'default' }}
           >
-            {isPlaying && isLoading ? (
+            {isPlaying && ytEmbedUrl ? (
+              <iframe
+                src={ytEmbedUrl}
+                style={{ width: '100%', height: '100%', border: 'none', background: '#080705' }}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                title={reel.title}
+              />
+            ) : isPlaying && isLoading ? (
               <div style={{ position: 'relative', width: '100%', height: '100%', background: '#080705', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e5d5b7', fontSize: '0.9rem' }}>
                 Loading reel...
               </div>
