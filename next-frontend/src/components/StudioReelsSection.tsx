@@ -87,36 +87,22 @@ export default function StudioReelsSection() {
             style={{ cursor: hasMedia ? 'pointer' : 'default' }}
           >
             {isPlaying && reel.instagramUrl ? (
-              <div style={{ position: 'relative', width: '100%', height: '100%', background: '#080705' }}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#080705' }}>
                 <iframe
                   src={getInstagramEmbedUrl(reel.instagramUrl)}
-                  style={{ width: '100%', height: '100%', border: 'none' }}
+                  scrolling="no"
+                  style={{
+                    position: 'absolute',
+                    top: '-54px',
+                    left: 0,
+                    width: '100%',
+                    height: 'calc(100% + 260px)',
+                    border: 'none'
+                  }}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   allowFullScreen
                   title={reel.title}
                 />
-                <a
-                  href={reel.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={e => e.stopPropagation()}
-                  style={{
-                    position: 'absolute',
-                    top: '10px',
-                    right: '10px',
-                    zIndex: 10,
-                    background: 'rgba(10, 9, 8, 0.85)',
-                    border: '1px solid #C9A46A',
-                    color: '#C9A46A',
-                    fontSize: '10px',
-                    padding: '4px 8px',
-                    borderRadius: '12px',
-                    textDecoration: 'none',
-                    fontWeight: 600,
-                  }}
-                >
-                  Watch ↗
-                </a>
               </div>
             ) : isPlaying && reel.videoUrl ? (
               <video
