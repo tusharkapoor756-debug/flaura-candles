@@ -165,12 +165,13 @@ export default function AnimatedHamperBox({
           }}
         />
 
-        {/* 3D Isometric/Angled Box Container */}
+        {/* 3D Isometric/Angled 8x8x3 Inch Square Box Container */}
         <div
           style={{
             position: 'relative',
             width: '100%',
-            maxWidth: compact ? '290px' : '340px',
+            maxWidth: compact ? '260px' : '310px',
+            aspectRatio: '1 / 1',
             margin: '0 auto',
             transformStyle: 'preserve-3d',
             transform: isSealed
@@ -192,23 +193,23 @@ export default function AnimatedHamperBox({
             }}
           />
 
-          {/* 3D Outer Navy-Blue Front Wall (Box Thickness) */}
+          {/* 3D Outer Navy-Blue Front Wall (3-Inch Box Depth) */}
           <div
             style={{
               position: 'absolute',
               left: 0,
               right: 0,
-              bottom: '-22px',
-              height: '24px',
+              bottom: '-42px',
+              height: '44px',
               background:
-                'linear-gradient(180deg, #132236 0%, #09131F 70%, #050B12 100%)',
+                'linear-gradient(180deg, #172B45 0%, #0D1A2B 70%, #060E18 100%)',
               borderLeft: '1px solid rgba(201, 164, 106, 0.25)',
               borderRight: '1px solid rgba(201, 164, 106, 0.15)',
               borderBottom: '1px solid rgba(0, 0, 0, 0.8)',
               borderRadius: '0 0 8px 8px',
               transformOrigin: 'top center',
               transform: 'rotateX(-82deg)',
-              boxShadow: 'inset 0 4px 10px rgba(0,0,0,0.5)',
+              boxShadow: 'inset 0 4px 12px rgba(0,0,0,0.55)',
               pointerEvents: 'none',
             }}
           />
@@ -429,19 +430,16 @@ export default function AnimatedHamperBox({
                 overflow: 'hidden',
               }}
             >
-              {/* Real Closed Box Photo */}
-              <img
-                src="/assets/hamper/box-closed.webp"
-                alt="Closed Navy Keepsake Box"
+              {/* Clean Matte Navy-Blue Cardboard Lid Surface (No Duplicate Sticker) */}
+              <div
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  transform: 'scale(1.08)',
+                  background:
+                    'linear-gradient(145deg, #28456A 0%, #1C3352 50%, #12233A 100%)',
+                  boxShadow:
+                    'inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -12px 24px rgba(0, 0, 0, 0.45)',
                   pointerEvents: 'none',
-                  userSelect: 'none',
                 }}
               />
 
@@ -451,7 +449,7 @@ export default function AnimatedHamperBox({
                   position: 'absolute',
                   inset: 0,
                   background:
-                    'radial-gradient(circle at 80% 18%, rgba(255, 200, 125, 0.14) 0%, rgba(6, 13, 22, 0.2) 45%, rgba(6, 13, 22, 0.58) 100%)',
+                    'radial-gradient(circle at 80% 18%, rgba(255, 200, 125, 0.16) 0%, rgba(6, 13, 22, 0.15) 45%, rgba(6, 13, 22, 0.55) 100%)',
                   pointerEvents: 'none',
                 }}
               />
@@ -460,14 +458,14 @@ export default function AnimatedHamperBox({
               <div
                 className={isSealed ? 'flaura-wax-seal-glow' : ''}
                 style={{
-                  width: compact ? '76px' : '94px',
-                  height: compact ? '76px' : '94px',
+                  width: compact ? '84px' : '106px',
+                  height: compact ? '84px' : '106px',
                   borderRadius: '50%',
                   overflow: 'hidden',
                   position: 'relative',
                   zIndex: 2,
-                  marginBottom: '10px',
-                  boxShadow: '0 8px 20px rgba(0, 0, 0, 0.55)',
+                  boxShadow: '0 10px 26px rgba(0, 0, 0, 0.6)',
+                  border: '1.5px solid rgba(229, 198, 141, 0.45)',
                 }}
               >
                 <img
@@ -480,33 +478,6 @@ export default function AnimatedHamperBox({
                     display: 'block',
                   }}
                 />
-              </div>
-
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  fontFamily: 'Playfair Display, Georgia, serif',
-                  fontSize: compact ? '13.5px' : '15.5px',
-                  fontWeight: 600,
-                  color: '#F5EBDD',
-                  letterSpacing: '0.03em',
-                  textShadow: '0 2px 6px rgba(0,0,0,0.75)',
-                }}
-              >
-                {boxTitle}
-              </div>
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  fontSize: '10.5px',
-                  color: '#E5C68D',
-                  marginTop: '3px',
-                  textShadow: '0 1px 4px rgba(0,0,0,0.8)',
-                }}
-              >
-                {sealName} • {selectedItems.length} Creations
               </div>
             </div>
           </div>
