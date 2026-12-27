@@ -81,6 +81,10 @@ export default function AnimatedHamperBox({
 
   const layouts = useMemo(() => computeHamperLayout(selectedItems), [selectedItems]);
   const boxDepth = compact ? 38 : 48;
+  const displayBoxTitle =
+    boxTitle && !/artisanal\s+wooden\s+pine\s+crate/i.test(boxTitle)
+      ? boxTitle
+      : 'Signature Navy Keepsake Box';
 
   const handleItemTap = (idx: number) => {
     if (isSealed || !onSwapItems || selectedItems.length < 2) return;
@@ -143,6 +147,26 @@ export default function AnimatedHamperBox({
         .flaura-wax-seal-glow {
           animation: flauraSealPulse 2.4s ease-in-out infinite;
         }
+
+        .flaura-remove-btn {
+          opacity: 0.72;
+          transform: scale(0.92);
+          transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+        }
+
+        @media (hover: hover) {
+          .flaura-remove-btn {
+            opacity: 0.28;
+            transform: scale(0.85);
+          }
+
+          .flaura-item-slot:hover .flaura-remove-btn,
+          .flaura-item-slot.is-selected .flaura-remove-btn,
+          .flaura-remove-btn:focus-visible {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
       `}</style>
 
       {/* Top Controls Bar */}
@@ -160,7 +184,9 @@ export default function AnimatedHamperBox({
             ? `✨ ${sealName}`
             : swapSourceIdx !== null
             ? '👆 Tap another item to swap positions'
-            : `🕯️ ${boxTitle} (8×8×3″)`}
+            : /8\s*[×x]\s*8\s*[×x]\s*3/i.test(displayBoxTitle)
+            ? `🕯️ ${displayBoxTitle}`
+            : `🕯️ ${displayBoxTitle} (8×8×3″)`}
         </div>
 
         {onToggleSeal && (
@@ -403,6 +429,8 @@ export default function AnimatedHamperBox({
                     return (
                       <div
                         key={`${item.id}-slot-${slot.slotIndex}`}
+                        className={`flaura-item-slot ${isSwapSelected ? 'is-selected' : ''}`}
+                        title={item.name}
                         onClick={() => handleItemTap(slot.slotIndex)}
                         style={{
                           position: 'absolute',
@@ -473,9 +501,9 @@ export default function AnimatedHamperBox({
                             style={{
                               width: '100%',
                               height: '100%',
-                              objectFit: 'cover',
+                              objectFit: useFallback ? 'cover' : 'contain',
                               display: 'block',
-                              borderRadius: slot.isTray ? '16px' : '50%',
+                              borderRadius: useFallback ? (slot.isTray ? '16px' : '50%') : '0',
                               WebkitMaskImage: useFallback
                                 ? 'radial-gradient(ellipse 90% 88% at 50% 48%, #000 66%, transparent 100%)'
                                 : undefined,
@@ -487,59 +515,36 @@ export default function AnimatedHamperBox({
                             }}
                           />
 
-                          {/* Compact Name Pill */}
-                          <div
-                            style={{
-                              position: 'absolute',
-                              bottom: '-4px',
-                              left: '50%',
-                              transform: 'translateX(-50%) translateZ(4px)',
-                              maxWidth: '105%',
-                              background: 'rgba(12, 9, 7, 0.88)',
-                              border: '1px solid rgba(201, 164, 106, 0.4)',
-                              borderRadius: '10px',
-                              padding: '1px 6px',
-                              fontSize: compact ? '7.5px' : '8px',
-                              fontWeight: 600,
-                              color: '#F5EBDD',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              boxShadow: '0 2px 5px rgba(0,0,0,0.65)',
-                              pointerEvents: 'none',
-                            }}
-                          >
-                            {item.name}
-                          </div>
-
-                          {/* Remove Button by Exact Slot Index */}
+                          {/* Subtle Remove Corner Badge */}
                           {onRemoveItem && !isSealed && (
                             <button
                               type="button"
+                              className="flaura-remove-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSwapSourceIdx(null);
                                 onRemoveItem(slot.slotIndex);
                               }}
                               title={`Remove ${item.name}`}
+                              aria-label={`Remove ${item.name}`}
                               style={{
                                 position: 'absolute',
-                                top: '0px',
-                                right: '0px',
-                                width: '17px',
-                                height: '17px',
+                                top: '2px',
+                                right: '2px',
+                                width: '15px',
+                                height: '15px',
                                 borderRadius: '50%',
-                                background: 'rgba(18, 15, 12, 0.92)',
+                                background: 'rgba(12, 10, 8, 0.82)',
                                 color: '#C9A46A',
-                                border: '1px solid rgba(201, 164, 106, 0.7)',
-                                fontSize: '9px',
+                                border: '1px solid rgba(201, 164, 106, 0.5)',
+                                fontSize: '8px',
                                 lineHeight: 1,
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 cursor: 'pointer',
                                 zIndex: 6,
-                                boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.55)',
                               }}
                             >
                               ✕

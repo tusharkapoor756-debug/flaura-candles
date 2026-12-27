@@ -106,34 +106,34 @@ interface Coords {
 const STANDARD_PRESETS: Record<number, Coords[]> = {
   1: [{ x: 50, y: 50, w: 46, h: 46 }],
   2: [
-    { x: 34, y: 46, w: 38, h: 38 },
-    { x: 66, y: 54, w: 38, h: 38 },
+    { x: 29, y: 44, w: 33, h: 33 },
+    { x: 71, y: 56, w: 33, h: 33 },
   ],
   3: [
-    { x: 33, y: 34, w: 35, h: 35 },
-    { x: 67, y: 35, w: 35, h: 35 },
-    { x: 50, y: 67, w: 36, h: 36 },
+    { x: 30, y: 31, w: 31, h: 31 },
+    { x: 70, y: 32, w: 31, h: 31 },
+    { x: 50, y: 69, w: 32, h: 32 },
   ],
   4: [
-    { x: 33, y: 33, w: 33, h: 33 },
-    { x: 67, y: 35, w: 33, h: 33 },
-    { x: 34, y: 67, w: 33, h: 33 },
-    { x: 66, y: 65, w: 33, h: 33 },
+    { x: 29, y: 29, w: 30, h: 30 },
+    { x: 71, y: 31, w: 30, h: 30 },
+    { x: 30, y: 71, w: 30, h: 30 },
+    { x: 70, y: 69, w: 30, h: 30 },
   ],
   5: [
-    { x: 24, y: 33, w: 29, h: 29 },
-    { x: 50, y: 29, w: 29, h: 29 },
-    { x: 76, y: 33, w: 29, h: 29 },
-    { x: 36, y: 66, w: 31, h: 31 },
-    { x: 64, y: 66, w: 31, h: 31 },
+    { x: 22, y: 29, w: 24, h: 24 },
+    { x: 50, y: 27, w: 24, h: 24 },
+    { x: 78, y: 29, w: 24, h: 24 },
+    { x: 34, y: 69, w: 27, h: 27 },
+    { x: 66, y: 69, w: 27, h: 27 },
   ],
   6: [
-    { x: 23, y: 32, w: 28, h: 28 },
-    { x: 50, y: 29, w: 28, h: 28 },
-    { x: 77, y: 32, w: 28, h: 28 },
-    { x: 24, y: 67, w: 28, h: 28 },
-    { x: 50, y: 69, w: 28, h: 28 },
-    { x: 76, y: 67, w: 28, h: 28 },
+    { x: 22, y: 29, w: 23, h: 23 },
+    { x: 50, y: 27, w: 23, h: 23 },
+    { x: 78, y: 29, w: 23, h: 23 },
+    { x: 22, y: 70, w: 23, h: 23 },
+    { x: 50, y: 72, w: 23, h: 23 },
+    { x: 78, y: 70, w: 23, h: 23 },
   ],
 };
 
@@ -154,12 +154,14 @@ export function computeHamperLayout(items: HamperPackableItem[]): HamperSlotLayo
   // Tray-aware layout: place wide tray(s) across bottom, upright candles nestled above
   if (trays.length === 1 && uprights.length >= 1 && count <= 6) {
     const trayItem = trays[0];
+    const trayY = uprights.length <= 3 ? 70 : 76;
+    const trayH = uprights.length <= 3 ? 33 : 28;
     layouts[trayItem.idx] = {
       slotIndex: trayItem.idx,
       xPercent: 50,
-      yPercent: uprights.length <= 3 ? 69 : 74,
+      yPercent: trayY,
       widthPercent: 58,
-      heightPercent: 34,
+      heightPercent: trayH,
       rotationDeg: 1.2,
       zIndex: 4,
       isTray: true,
@@ -168,31 +170,31 @@ export function computeHamperLayout(items: HamperPackableItem[]): HamperSlotLayo
     const upperCount = uprights.length;
     const upperCoords: Coords[] =
       upperCount === 1
-        ? [{ x: 50, y: 32, w: 38, h: 38 }]
+        ? [{ x: 50, y: 29, w: 35, h: 35 }]
         : upperCount === 2
         ? [
-            { x: 34, y: 33, w: 34, h: 34 },
-            { x: 66, y: 33, w: 34, h: 34 },
+            { x: 31, y: 31, w: 32, h: 32 },
+            { x: 69, y: 31, w: 32, h: 32 },
           ]
         : upperCount === 3
         ? [
-            { x: 24, y: 32, w: 28, h: 28 },
-            { x: 50, y: 29, w: 28, h: 28 },
-            { x: 76, y: 32, w: 28, h: 28 },
+            { x: 22, y: 31, w: 24, h: 24 },
+            { x: 50, y: 28, w: 24, h: 24 },
+            { x: 78, y: 31, w: 24, h: 24 },
           ]
         : upperCount === 4
         ? [
-            { x: 25, y: 27, w: 26, h: 26 },
-            { x: 50, y: 26, w: 26, h: 26 },
-            { x: 75, y: 27, w: 26, h: 26 },
-            { x: 50, y: 49, w: 26, h: 26 },
+            { x: 22, y: 23, w: 20, h: 20 },
+            { x: 50, y: 21, w: 20, h: 20 },
+            { x: 78, y: 23, w: 20, h: 20 },
+            { x: 50, y: 46, w: 20, h: 20 },
           ]
         : [
-            { x: 23, y: 26, w: 25, h: 25 },
-            { x: 50, y: 25, w: 25, h: 25 },
-            { x: 77, y: 26, w: 25, h: 25 },
-            { x: 35, y: 48, w: 25, h: 25 },
-            { x: 65, y: 48, w: 25, h: 25 },
+            { x: 22, y: 22, w: 20, h: 20 },
+            { x: 50, y: 21, w: 20, h: 20 },
+            { x: 78, y: 22, w: 20, h: 20 },
+            { x: 34, y: 46, w: 20, h: 20 },
+            { x: 66, y: 46, w: 20, h: 20 },
           ];
 
     uprights.forEach((u, i) => {
@@ -218,13 +220,19 @@ export function computeHamperLayout(items: HamperPackableItem[]): HamperSlotLayo
   if (preset) {
     parsed.forEach((p, i) => {
       const c = preset[i];
-      const scaleBoost = p.dims.isCompact ? 0.88 : p.dims.isTray ? 1.12 : 1;
+      const scaleBoost = p.dims.isCompact
+        ? 0.88
+        : p.dims.isTray
+        ? count <= 2
+          ? 1.06
+          : 1.02
+        : 1;
       layouts[p.idx] = {
         slotIndex: p.idx,
         xPercent: c.x,
         yPercent: c.y,
         widthPercent: Math.min(62, Math.round(c.w * scaleBoost)),
-        heightPercent: Math.min(52, Math.round(c.h * (p.dims.isTray ? 0.86 : scaleBoost))),
+        heightPercent: Math.min(52, Math.round(c.h * (p.dims.isTray ? 0.88 : scaleBoost))),
         rotationDeg: p.dims.isTray ? 1.5 : MICRO_ROTATIONS[i % MICRO_ROTATIONS.length],
         zIndex: 2 + Math.round(c.y / 25),
         isTray: p.dims.isTray,

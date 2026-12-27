@@ -84,9 +84,20 @@ export default function CustomHamperPage() {
       .then(res => res.json())
       .then(confData => {
         if (confData && Array.isArray(confData.boxes)) {
-          setHamperConfig(confData);
-          if (confData.boxes.length > 0) {
-            setSelectedBox(confData.boxes[0]);
+          const normalizedBoxes = confData.boxes.map((box: BoxOption) =>
+            /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)
+              ? {
+                  ...box,
+                  title: 'Signature Navy Keepsake Box',
+                  subtitle: /pine\s*(?:wood)?\s*crate/i.test(box.subtitle || '')
+                    ? 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal'
+                    : box.subtitle,
+                }
+              : box
+          );
+          setHamperConfig({ ...confData, boxes: normalizedBoxes });
+          if (normalizedBoxes.length > 0) {
+            setSelectedBox(normalizedBoxes[0]);
           }
           if (confData.seals && confData.seals.length > 0) {
             setSelectedSeal(confData.seals[0]);

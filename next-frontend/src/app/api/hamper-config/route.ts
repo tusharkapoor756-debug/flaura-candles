@@ -7,6 +7,35 @@ export const dynamic = 'force-dynamic';
 
 const configPath = path.join(process.cwd(), 'public', 'hamper_config.json');
 
+interface BoxConfigItem {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  [key: string]: unknown;
+}
+
+function normalizeBoxes(boxes: unknown): BoxConfigItem[] {
+  if (!Array.isArray(boxes)) return [];
+  return boxes.map((raw) => {
+    const box = (raw && typeof raw === 'object' ? raw : {}) as BoxConfigItem;
+    const isLegacyPine =
+      (typeof box.title === 'string' && /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)) ||
+      box.id === 'box-pine-wooden';
+    if (!isLegacyPine) return box;
+    return {
+      ...box,
+      title:
+        typeof box.title === 'string' && /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)
+          ? 'Signature Navy Keepsake Box'
+          : box.title || 'Signature Navy Keepsake Box',
+      subtitle:
+        typeof box.subtitle === 'string' && /pine\s*(?:wood)?\s*crate/i.test(box.subtitle)
+          ? 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal'
+          : box.subtitle,
+    };
+  });
+}
+
 export async function GET() {
   const noCacheHeaders = {
     'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -27,7 +56,7 @@ export async function GET() {
           maxItems: data.max_items ?? 6,
           discountPercent: data.discount_percent ?? 10,
           discountMinItems: data.discount_min_items ?? 4,
-          boxes: data.boxes ?? [],
+          boxes: normalizeBoxes(data.boxes),
           seals: data.seals ?? [],
         },
         { headers: noCacheHeaders }
@@ -39,8 +68,11 @@ export async function GET() {
 
   try {
     if (fs.existsSync(configPath)) {
-      const data = fs.readFileSync(configPath, 'utf8');
-      return NextResponse.json(JSON.parse(data), { headers: noCacheHeaders });
+      const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      return NextResponse.json(
+        { ...data, boxes: normalizeBoxes(data.boxes) },
+        { headers: noCacheHeaders }
+      );
     }
   } catch (err) {
     console.error('Error reading hamper config:', err);
