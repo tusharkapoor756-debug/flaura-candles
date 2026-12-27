@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import initialProductsData from '../../../public/products.json';
 import DynamicAnnouncementBar from '@/components/DynamicAnnouncementBar';
+import AnimatedHamperBox from '@/components/AnimatedHamperBox';
 
 interface Product {
   id: string;
@@ -61,6 +62,11 @@ export default function CustomHamperPage() {
 
   // Mobile Drawer for Quick Inspection
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isBoxSealed, setIsBoxSealed] = useState(false);
+
+  useEffect(() => {
+    setIsBoxSealed(currentStep === 3);
+  }, [currentStep]);
 
   const { addToCart } = useCart();
 
@@ -525,74 +531,21 @@ export default function CustomHamperPage() {
                 )}
               </div>
 
-              {/* Dynamic Slots Grid */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: `repeat(${maxSlots <= 4 ? 4 : 3}, 1fr)`,
-                  gap: '8px',
-                  marginBottom: '16px'
-                }}
-              >
-                {Array.from({ length: maxSlots }).map((_, slotIndex) => {
-                  const item = selectedItems[slotIndex];
-                  return (
-                    <div
-                      key={slotIndex}
-                      style={{
-                        aspectRatio: '1/1',
-                        borderRadius: '8px',
-                        border: item ? '1.5px solid #C9A46A' : '1px dashed rgba(201, 164, 106, 0.25)',
-                        background: item ? '#1A1612' : 'rgba(255, 255, 255, 0.02)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        padding: '4px',
-                        textAlign: 'center'
-                      }}
-                    >
-                      {item ? (
-                        <>
-                          <img
-                            src={getProductImgSrc(item.primary_rel)}
-                            alt={item.name}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removeSlotAtIndex(slotIndex)}
-                            style={{
-                              position: 'absolute',
-                              top: '2px',
-                              right: '2px',
-                              background: 'rgba(0,0,0,0.7)',
-                              border: 'none',
-                              color: '#F87171',
-                              borderRadius: '50%',
-                              width: '16px',
-                              height: '16px',
-                              fontSize: '10px',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center'
-                            }}
-                          >
-                            ✕
-                          </button>
-                        </>
-                      ) : (
-                        <div style={{ color: 'rgba(245, 235, 221, 0.3)', fontSize: '10px' }}>
-                          <div style={{ fontSize: '14px', marginBottom: '2px' }}>🕯️</div>
-                          <span>Slot {slotIndex + 1}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              {/* Interactive Animated 3D Hamper Box */}
+              <div style={{ marginBottom: '16px' }}>
+                <AnimatedHamperBox
+                  selectedItems={selectedItems}
+                  maxSlots={maxSlots}
+                  boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
+                  sealName={selectedSeal || 'Bespoke Flaura Monogram'}
+                  isSealed={isBoxSealed}
+                  onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
+                  onRemoveItem={(id) => {
+                    const idx = selectedItems.findIndex((item) => item.id === id);
+                    if (idx !== -1) removeSlotAtIndex(idx);
+                  }}
+                  getProductImgSrc={getProductImgSrc}
+                />
               </div>
 
               {/* Calligraphy Card Preview */}
@@ -1508,6 +1461,24 @@ export default function CustomHamperPage() {
                 </div>
               </div>
             )}
+
+            {/* Interactive Animated 3D Hamper Box (Mobile) */}
+            <div style={{ marginBottom: '14px' }}>
+              <AnimatedHamperBox
+                selectedItems={selectedItems}
+                maxSlots={maxSlots}
+                boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
+                sealName={selectedSeal || 'Bespoke Flaura Monogram'}
+                isSealed={isBoxSealed}
+                onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
+                onRemoveItem={(id) => {
+                  const idx = selectedItems.findIndex((item) => item.id === id);
+                  if (idx !== -1) removeSlotAtIndex(idx);
+                }}
+                getProductImgSrc={getProductImgSrc}
+                compact
+              />
+            </div>
 
             {/* Selected Items */}
             <div style={{ marginBottom: '14px' }}>
