@@ -145,13 +145,13 @@ export default function AnimatedHamperBox({
           width: '100%',
         }}
       >
-        {/* Luxury Navy-Blue Keepsake Box Base */}
+        {/* Real Navy-Blue Keepsake Box Base */}
         <div
           style={{
             position: 'relative',
             borderRadius: '14px',
-            padding: compact ? '12px' : '16px',
-            background: 'linear-gradient(145deg, #0D1B2A 0%, #09131E 60%, #050B12 100%)',
+            padding: compact ? '18px' : '24px',
+            background: '#09131E',
             border: '2px solid rgba(201, 164, 106, 0.45)',
             boxShadow:
               '0 18px 36px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(0, 0, 0, 0.6)',
@@ -160,38 +160,33 @@ export default function AnimatedHamperBox({
             transition: 'transform 0.5s ease',
           }}
         >
-          {/* Inner Gold Trim */}
+          {/* Real Open Box Photo (Navy Rim + Shredded Paper Bed) */}
+          <img
+            src="/assets/hamper/box-open.webp"
+            alt="Open Navy Keepsake Box"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: 'scale(1.07)',
+              pointerEvents: 'none',
+              userSelect: 'none',
+            }}
+          />
+
+          {/* Inner Shredded Paper Bed Area */}
           <div
             style={{
               position: 'relative',
               borderRadius: '10px',
               padding: compact ? '10px' : '14px',
-              border: '1px solid rgba(201, 164, 106, 0.28)',
-              /* Cream shredded paper bed texture */
-              background: `
-                radial-gradient(circle at 20% 30%, rgba(245, 235, 221, 0.14) 0%, transparent 55%),
-                radial-gradient(circle at 80% 70%, rgba(235, 220, 198, 0.12) 0%, transparent 55%),
-                repeating-linear-gradient(
-                  35deg,
-                  rgba(245, 235, 221, 0.08) 0px,
-                  rgba(245, 235, 221, 0.08) 2px,
-                  transparent 2px,
-                  transparent 9px
-                ),
-                repeating-linear-gradient(
-                  -40deg,
-                  rgba(232, 216, 192, 0.07) 0px,
-                  rgba(232, 216, 192, 0.07) 2px,
-                  transparent 2px,
-                  transparent 11px
-                ),
-                linear-gradient(180deg, #F3E9D8 0%, #E7D8C0 100%)
-              `,
-              boxShadow: 'inset 0 6px 18px rgba(15, 12, 8, 0.35)',
-              minHeight: compact ? '160px' : '210px',
+              minHeight: compact ? '170px' : '220px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
+              zIndex: 2,
             }}
           >
             {/* Candle Slots Grid */}
@@ -312,17 +307,16 @@ export default function AnimatedHamperBox({
             </div>
           </div>
 
-          {/* 3D Animated Luxury Lid */}
+          {/* 3D Animated Real Navy-Blue Lid */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
               borderRadius: '12px',
-              background:
-                'linear-gradient(135deg, #102236 0%, #0A1624 55%, #060D16 100%)',
+              background: '#0A1624',
               border: '2px solid rgba(201, 164, 106, 0.65)',
               boxShadow: isSealed
-                ? 'inset 0 0 30px rgba(201, 164, 106, 0.15), 0 12px 28px rgba(0,0,0,0.6)'
+                ? 'inset 0 0 30px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0,0,0,0.6)'
                 : 'none',
               transformOrigin: 'top center',
               transform: isSealed
@@ -339,67 +333,60 @@ export default function AnimatedHamperBox({
               justifyContent: 'center',
               padding: '20px',
               textAlign: 'center',
+              overflow: 'hidden',
             }}
           >
-            {/* Satin Ribbon Cross */}
+            {/* Real Closed Box Photo */}
+            <img
+              src="/assets/hamper/box-closed.webp"
+              alt="Closed Navy Keepsake Box"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                transform: 'scale(1.07)',
+                pointerEvents: 'none',
+                userSelect: 'none',
+              }}
+            />
+
+            {/* Subtle dark vignette for text & sticker contrast */}
             <div
               style={{
                 position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: '50%',
-                width: '26px',
-                transform: 'translateX(-50%)',
+                inset: 0,
                 background:
-                  'linear-gradient(90deg, rgba(163,125,67,0.25), rgba(201,164,106,0.55), rgba(163,125,67,0.25))',
-                borderLeft: '1px solid rgba(201, 164, 106, 0.5)',
-                borderRight: '1px solid rgba(201, 164, 106, 0.5)',
+                  'radial-gradient(circle at center, rgba(6, 13, 22, 0.12) 0%, rgba(6, 13, 22, 0.55) 100%)',
                 pointerEvents: 'none',
               }}
             />
 
-            {/* Golden Flaura Wax Seal */}
+            {/* Exact Circular Flaura Sticker Logo */}
             <div
               className={isSealed ? 'flaura-wax-seal-glow' : ''}
               style={{
-                width: compact ? '62px' : '76px',
-                height: compact ? '62px' : '76px',
+                width: compact ? '78px' : '96px',
+                height: compact ? '78px' : '96px',
                 borderRadius: '50%',
-                background:
-                  'radial-gradient(circle at 35% 30%, #F2D69B 0%, #C9A46A 55%, #8F6B32 100%)',
-                border: '2px solid #F7E4BA',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
+                overflow: 'hidden',
                 position: 'relative',
                 zIndex: 2,
-                marginBottom: '10px',
+                marginBottom: '12px',
+                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
               }}
             >
-              <span
+              <img
+                src="/assets/hamper/flaura-seal.webp"
+                alt="Flaura Handcrafted SoyWax Candles Seal"
                 style={{
-                  fontFamily: 'Playfair Display, Georgia, serif',
-                  fontSize: compact ? '20px' : '24px',
-                  fontWeight: 700,
-                  color: '#1A130B',
-                  lineHeight: 1,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
                 }}
-              >
-                F
-              </span>
-              <span
-                style={{
-                  fontSize: '7px',
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: '#2A1F12',
-                  fontWeight: 700,
-                  marginTop: '2px',
-                }}
-              >
-                FLAURA
-              </span>
+              />
             </div>
 
             <div
@@ -411,6 +398,7 @@ export default function AnimatedHamperBox({
                 fontWeight: 600,
                 color: '#F5EBDD',
                 letterSpacing: '0.03em',
+                textShadow: '0 2px 6px rgba(0,0,0,0.7)',
               }}
             >
               {boxTitle}
@@ -420,8 +408,9 @@ export default function AnimatedHamperBox({
                 position: 'relative',
                 zIndex: 2,
                 fontSize: '11px',
-                color: '#C9A46A',
+                color: '#E5C68D',
                 marginTop: '3px',
+                textShadow: '0 1px 4px rgba(0,0,0,0.75)',
               }}
             >
               {sealName} • {selectedItems.length} Creations
