@@ -2789,6 +2789,22 @@ export default function AdminDashboard() {
               </div>
 
               <div className="admin-input-group">
+                <label className="admin-label">
+                  Dimensions (for 3D Hamper Auto-Packing)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Width: 7cm Height: 7cm or 17.5cm (L) x 9cm (W) x 5cm (H)"
+                  value={editingProduct.dimensions || ''}
+                  onChange={e => setEditingProduct({ ...editingProduct, dimensions: e.target.value })}
+                  className="admin-input"
+                />
+                <div style={{ fontSize: '10px', color: 'rgba(245,235,221,0.45)', marginTop: '4px' }}>
+                  ✨ New products automatically get soft-masked 3D hamper placement &amp; tray-aware spacing.
+                </div>
+              </div>
+
+              <div className="admin-input-group">
                 <label className="admin-label">Product Description</label>
                 <textarea
                   rows={2}

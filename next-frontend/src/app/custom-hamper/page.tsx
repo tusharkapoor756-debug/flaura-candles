@@ -13,6 +13,7 @@ interface Product {
   slug: string;
   price: number;
   category: string;
+  dimensions?: string;
   scent_profile?: string;
   burn_time?: string;
   wax_type?: string;
@@ -40,7 +41,6 @@ interface HamperConfig {
 
 export default function CustomHamperPage() {
   const [products, setProducts] = useState<Product[]>(initialProductsData as Product[]);
-  const [loading, setLoading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(10);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1); // 1: Box, 2: Candles, 3: Card & Order
 
@@ -71,13 +71,14 @@ export default function CustomHamperPage() {
   const { addToCart } = useCart();
 
   useEffect(() => {
-    fetch('/products.json')
+    fetch('/api/products', { cache: 'no-store' })
       .then(res => res.json())
-      .then(prodData => {
-        if (Array.isArray(prodData)) setProducts(prodData);
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts(data);
+        }
       })
-      .catch(err => console.error(err))
-      .finally(() => setLoading(false));
+      .catch(err => console.error('Failed to sync live products:', err));
 
     fetch('/api/hamper-config')
       .then(res => res.json())
@@ -97,7 +98,7 @@ export default function CustomHamperPage() {
 
   const getProductImgSrc = (primary_rel?: string) => {
     if (!primary_rel) return '/assets/reference_crops/ref_col_floral_hd.webp';
-    if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
+    if (primary_rel.startsWith('/') || primary_rel.startsWith('http') || primary_rel.startsWith('data:')) return primary_rel;
     return `/products/${primary_rel}`;
   };
 
@@ -127,7 +128,13 @@ export default function CustomHamperPage() {
 
   const decrementProductInHamper = (productId: string) => {
     setSelectedItems(prev => {
-      const idx = prev.lastIndexOf(prev.find(i => i.id === productId)!);
+      let idx = -1;
+      for (let i = prev.length - 1; i >= 0; i--) {
+        if (prev[i].id === productId) {
+          idx = i;
+          break;
+        }
+      }
       if (idx === -1) return prev;
       return [...prev.slice(0, idx), ...prev.slice(idx + 1)];
     });
@@ -135,6 +142,15 @@ export default function CustomHamperPage() {
 
   const removeSlotAtIndex = (slotIdx: number) => {
     setSelectedItems(prev => prev.filter((_, i) => i !== slotIdx));
+  };
+
+  const swapSlots = (idxA: number, idxB: number) => {
+    setSelectedItems(prev => {
+      if (idxA < 0 || idxB < 0 || idxA >= prev.length || idxB >= prev.length) return prev;
+      const next = [...prev];
+      [next[idxA], next[idxB]] = [next[idxB], next[idxA]];
+      return next;
+    });
   };
 
   // Pricing & Discounts
@@ -540,10 +556,8 @@ export default function CustomHamperPage() {
                   sealName={selectedSeal || 'Bespoke Flaura Monogram'}
                   isSealed={isBoxSealed}
                   onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
-                  onRemoveItem={(id) => {
-                    const idx = selectedItems.findIndex((item) => item.id === id);
-                    if (idx !== -1) removeSlotAtIndex(idx);
-                  }}
+                  onRemoveItem={removeSlotAtIndex}
+                  onSwapItems={swapSlots}
                   getProductImgSrc={getProductImgSrc}
                 />
               </div>
@@ -783,6 +797,21 @@ export default function CustomHamperPage() {
                       )}
                     </p>
                   </div>
+                </div>
+
+                {/* Live Compact Mini-Box Preview (Mobile Step 2) */}
+                <div className="mobile-only-preview" style={{ marginBottom: '14px' }}>
+                  <AnimatedHamperBox
+                    selectedItems={selectedItems}
+                    maxSlots={maxSlots}
+                    boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
+                    sealName={selectedSeal || 'Bespoke Flaura Monogram'}
+                    isSealed={false}
+                    onRemoveItem={removeSlotAtIndex}
+                    onSwapItems={swapSlots}
+                    getProductImgSrc={getProductImgSrc}
+                    compact
+                  />
                 </div>
 
                 {/* Mobile Selected Visual Chips Bar */}
@@ -1125,7 +1154,7 @@ export default function CustomHamperPage() {
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {selectedItems.map((item, idx) => (
-                        <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                        <div key={`${item.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
                           <span style={{ color: '#F5EBDD' }}>{idx + 1}. {item.name}</span>
                           <span style={{ color: '#C9A46A', fontWeight: 600 }}>₹{item.price}</span>
                         </div>
@@ -1471,10 +1500,8 @@ export default function CustomHamperPage() {
                 sealName={selectedSeal || 'Bespoke Flaura Monogram'}
                 isSealed={isBoxSealed}
                 onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
-                onRemoveItem={(id) => {
-                  const idx = selectedItems.findIndex((item) => item.id === id);
-                  if (idx !== -1) removeSlotAtIndex(idx);
-                }}
+                onRemoveItem={removeSlotAtIndex}
+                onSwapItems={swapSlots}
                 getProductImgSrc={getProductImgSrc}
                 compact
               />
@@ -1492,7 +1519,7 @@ export default function CustomHamperPage() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {selectedItems.map((item, i) => (
-                    <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#0B0907', borderRadius: '6px' }}>
+                    <div key={`${item.id}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#0B0907', borderRadius: '6px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '11px', color: '#C9A46A' }}>{i + 1}.</span>
                         <span style={{ fontSize: '12px', color: '#F5EBDD' }}>{item.name}</span>

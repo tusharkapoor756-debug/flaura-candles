@@ -236,7 +236,8 @@
 
 /* Hamper Responsive Tweaks */
 @media (min-width: 769px) {
-  .mobile-hamper-bar {
+  .mobile-hamper-bar,
+  .mobile-only-preview {
     display: none !important;
   }
 }
