@@ -2,48 +2,23 @@ import { NextResponse } from 'next/server';
 import { getProducts, saveProducts, Product } from '@/lib/data';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminAuthenticated } from '@/lib/adminAuth';
+import { getServerProducts, invalidateCatalogCaches } from '@/lib/orderPricing';
+import { isSameOriginRequest } from '@/lib/rateLimit';
+
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+};
 
 export async function GET() {
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!error && data && data.length > 0) {
-      // Map database schema to frontend Product interface
-      const mapped = data.map((row: any) => ({
-        id: row.id,
-        sku: row.sku,
-        name: row.name,
-        slug: row.slug,
-        category: row.category,
-        collection: row.collection,
-        discount_tag: row.discount_tag,
-        price: Number(row.price),
-        original_price: Number(row.original_price),
-        description: row.description,
-        weight_grams: row.weight_grams,
-        dimensions: row.dimensions,
-        fragrance_notes: row.fragrance_notes,
-        personalization: row.personalization,
-        primary_rel: row.primary_rel,
-        has_primary: row.has_primary,
-        gallery_rels: row.gallery_rels || [],
-        in_stock: row.in_stock,
-      }));
-      return NextResponse.json(mapped);
-    }
-  } catch (err) {
-    console.warn('Supabase fetch failed, falling back to local storage:', err);
-  }
-
-  // Fallback to local JSON
-  const products = getProducts();
-  return NextResponse.json(products);
+  const products = await getServerProducts();
+  return NextResponse.json(products, { headers: PUBLIC_CACHE_HEADERS });
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
   const authenticated = await isAdminAuthenticated();
   if (!authenticated) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
@@ -51,7 +26,9 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const products = getProducts();
+    const localProducts = getProducts();
+    const serverProducts = await getServerProducts();
+    const products = serverProducts.length > 0 ? [...serverProducts] : localProducts;
     
     // Check if updating existing product
     if (body.id) {
@@ -87,6 +64,7 @@ export async function POST(request: Request) {
           console.error('Supabase update error:', dbErr);
         }
 
+        invalidateCatalogCaches();
         return NextResponse.json({ success: true, product: products[idx] });
       }
     }
@@ -165,6 +143,7 @@ export async function POST(request: Request) {
       console.error('Supabase insert error:', dbErr);
     }
 
+    invalidateCatalogCaches();
     return NextResponse.json({ success: true, product: newProduct });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';
@@ -173,6 +152,10 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
   const authenticated = await isAdminAuthenticated();
   if (!authenticated) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
@@ -196,6 +179,7 @@ export async function DELETE(request: Request) {
       console.error('Supabase delete error:', dbErr);
     }
 
+    invalidateCatalogCaches();
     return NextResponse.json({ success: true, message: 'Deleted successfully' });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';

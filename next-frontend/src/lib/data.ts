@@ -24,12 +24,17 @@ export interface Product {
 
 export interface OrderItem {
   id: string;
+  productId?: string;
   sku?: string;
   name: string;
+  slug?: string;
   price: number;
   quantity: number;
   packagingType?: string;
+  packagingChoice?: 'standard' | 'upgraded';
   packagingFee?: number;
+  hamperBoxId?: string;
+  hamperItemIds?: string[];
 }
 
 export interface CustomerOrder {
@@ -108,7 +113,8 @@ export interface ReelItem {
 const productsPath = path.join(process.cwd(), 'public', 'products.json');
 const configPath = path.join(process.cwd(), 'public', 'site_config.json');
 const reelsPath = path.join(process.cwd(), 'public', 'reels.json');
-const ordersPath = path.join(process.cwd(), 'public', 'orders.json');
+const ordersDir = path.join(process.cwd(), '.data');
+const ordersPath = path.join(ordersDir, 'orders.json');
 
 export function getOrders(): CustomerOrder[] {
   try {
@@ -123,7 +129,13 @@ export function getOrders(): CustomerOrder[] {
 }
 
 export function saveOrders(orders: CustomerOrder[]): boolean {
+  if (process.env.VERCEL) {
+    return false;
+  }
   try {
+    if (!fs.existsSync(ordersDir)) {
+      fs.mkdirSync(ordersDir, { recursive: true });
+    }
     fs.writeFileSync(ordersPath, JSON.stringify(orders, null, 2), 'utf8');
     return true;
   } catch (err) {

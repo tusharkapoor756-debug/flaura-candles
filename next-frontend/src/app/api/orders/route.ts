@@ -1,7 +1,10 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getOrders, saveOrders, CustomerOrder } from '@/lib/data';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminAuthenticated } from '@/lib/adminAuth';
+import { calculateOrderPricing } from '@/lib/orderPricing';
+import { checkRateLimit, getClientIp, isSameOriginRequest } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,34 +60,56 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const limit = checkRateLimit(`orders_post:${clientIp}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many order requests. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await request.json();
-    const orders = getOrders();
 
-    const timestamp = Date.now();
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const orderNumber = body.orderNumber || `FL-${randomSuffix}`;
+    const customerName = String(body?.customerName || '').trim().slice(0, 120);
+    const phone = String(body?.phone || '').trim().slice(0, 30);
+    const address = String(body?.address || '').trim().slice(0, 400);
+    const city = String(body?.city || 'Delhi').trim().slice(0, 80);
+    const pincode = String(body?.pincode || '').trim().slice(0, 12);
 
+    if (!customerName || !phone || !address) {
+      return NextResponse.json(
+        { success: false, error: 'Customer name, phone, and delivery address are required.' },
+        { status: 400 }
+      );
+    }
+
+    const priced = await calculateOrderPricing(body?.items, body?.couponCode);
+    if (!priced.ok) {
+      return NextResponse.json({ success: false, error: priced.error }, { status: 400 });
+    }
+
+    const orderNumber = `FL-${crypto.randomInt(100000, 999999)}`;
     const newOrder: CustomerOrder = {
-      id: body.id || `order-${timestamp}`,
+      id: `order-${crypto.randomUUID()}`,
       orderNumber,
-      customerName: body.customerName || 'Anonymous Collector',
-      phone: body.phone || '',
-      address: body.address || '',
-      city: body.city || '',
-      pincode: body.pincode || '',
-      items: Array.isArray(body.items) ? body.items : [],
-      subtotal: Number(body.subtotal) || 0,
-      shipping: Number(body.shipping) || 0,
-      total: Number(body.total) || 0,
-      status: body.status || 'Pending',
-      paymentMethod: body.paymentMethod || 'WhatsApp Concierge',
-      razorpayOrderId: body.razorpayOrderId,
-      razorpayPaymentId: body.razorpayPaymentId,
-      paymentStatus: body.paymentStatus || 'Pending',
+      customerName,
+      phone,
+      address,
+      city,
+      pincode,
+      items: priced.data.items,
+      subtotal: priced.data.subtotal,
+      shipping: priced.data.shipping,
+      total: priced.data.total,
+      status: 'Pending',
+      paymentMethod: 'WhatsApp Concierge',
+      paymentStatus: 'Pending',
       createdAt: new Date().toISOString(),
     };
 
+    const orders = getOrders();
     orders.unshift(newOrder);
     saveOrders(orders);
 
@@ -109,13 +134,10 @@ export async function POST(request: Request) {
 
       const { error } = await supabaseAdmin.from('orders').insert({
         ...baseRow,
-        razorpay_order_id: newOrder.razorpayOrderId || null,
-        razorpay_payment_id: newOrder.razorpayPaymentId || null,
-        payment_status: newOrder.paymentStatus || 'Pending',
+        payment_status: 'Pending',
       });
 
       if (error) {
-        // Fallback if new columns haven't been migrated yet
         await supabaseAdmin.from('orders').insert(baseRow);
       }
     } catch (dbErr) {
@@ -130,6 +152,10 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
   const authenticated = await isAdminAuthenticated();
   if (!authenticated) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
@@ -137,11 +163,32 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const id = body?.id;
-    const orderNumber = body?.orderNumber;
+    const id = typeof body?.id === 'string' ? body.id : undefined;
+    const orderNumber = typeof body?.orderNumber === 'string' ? body.orderNumber : undefined;
     if (!id && !orderNumber) {
       return NextResponse.json({ success: false, error: 'Order id or orderNumber required' }, { status: 400 });
     }
+
+    const VALID_STATUSES: CustomerOrder['status'][] = [
+      'Pending',
+      'Confirmed',
+      'Crafting',
+      'In Transit',
+      'Delivered',
+      'Cancelled',
+    ];
+    const allowedPatch: Partial<CustomerOrder> = {};
+    if (body.status !== undefined) {
+      if (!VALID_STATUSES.includes(body.status)) {
+        return NextResponse.json({ success: false, error: 'Invalid order status.' }, { status: 400 });
+      }
+      allowedPatch.status = body.status;
+    }
+    if (body.paymentStatus !== undefined) allowedPatch.paymentStatus = String(body.paymentStatus);
+    if (body.shiprocketOrderId !== undefined) allowedPatch.shiprocketOrderId = String(body.shiprocketOrderId);
+    if (body.shiprocketShipmentId !== undefined) allowedPatch.shiprocketShipmentId = String(body.shiprocketShipmentId);
+    if (body.awbCode !== undefined) allowedPatch.awbCode = String(body.awbCode);
+    if (body.courierName !== undefined) allowedPatch.courierName = String(body.courierName);
 
     const orders = getOrders();
     const idx = orders.findIndex(
@@ -149,33 +196,30 @@ export async function PATCH(request: Request) {
     );
     let updatedOrder: CustomerOrder | null = null;
     if (idx !== -1) {
-      orders[idx] = { ...orders[idx], ...body };
+      orders[idx] = { ...orders[idx], ...allowedPatch };
       updatedOrder = orders[idx];
       saveOrders(orders);
     }
 
     const updatePayload: Record<string, unknown> = {};
-    if (body.status !== undefined) updatePayload.status = body.status;
-    if (body.paymentStatus !== undefined) updatePayload.payment_status = body.paymentStatus;
-    if (body.razorpayOrderId !== undefined) updatePayload.razorpay_order_id = body.razorpayOrderId;
-    if (body.razorpayPaymentId !== undefined) updatePayload.razorpay_payment_id = body.razorpayPaymentId;
-    if (body.shiprocketOrderId !== undefined) updatePayload.shiprocket_order_id = body.shiprocketOrderId;
-    if (body.shiprocketShipmentId !== undefined) updatePayload.shiprocket_shipment_id = body.shiprocketShipmentId;
-    if (body.awbCode !== undefined) updatePayload.awb_code = body.awbCode;
-    if (body.courierName !== undefined) updatePayload.courier_name = body.courierName;
+    if (allowedPatch.status !== undefined) updatePayload.status = allowedPatch.status;
+    if (allowedPatch.paymentStatus !== undefined) updatePayload.payment_status = allowedPatch.paymentStatus;
+    if (allowedPatch.shiprocketOrderId !== undefined) updatePayload.shiprocket_order_id = allowedPatch.shiprocketOrderId;
+    if (allowedPatch.shiprocketShipmentId !== undefined) updatePayload.shiprocket_shipment_id = allowedPatch.shiprocketShipmentId;
+    if (allowedPatch.awbCode !== undefined) updatePayload.awb_code = allowedPatch.awbCode;
+    if (allowedPatch.courierName !== undefined) updatePayload.courier_name = allowedPatch.courierName;
 
     if (Object.keys(updatePayload).length > 0) {
       const query = supabaseAdmin.from('orders').update(updatePayload);
-      const { error } = id ? await query.eq('id', id) : await query.eq('order_number', orderNumber);
-      if (error && body.status !== undefined) {
-        // Fallback if extra columns don't exist yet
-        const fallbackQuery = supabaseAdmin.from('orders').update({ status: body.status });
+      const { error } = id ? await query.eq('id', id) : await query.eq('order_number', orderNumber!);
+      if (error && allowedPatch.status !== undefined) {
+        const fallbackQuery = supabaseAdmin.from('orders').update({ status: allowedPatch.status });
         if (id) await fallbackQuery.eq('id', id);
-        else await fallbackQuery.eq('order_number', orderNumber);
+        else await fallbackQuery.eq('order_number', orderNumber!);
       }
     }
 
-    return NextResponse.json({ success: true, order: updatedOrder || body });
+    return NextResponse.json({ success: true, order: updatedOrder || allowedPatch });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json({ success: false, error: errorMsg }, { status: 500 });

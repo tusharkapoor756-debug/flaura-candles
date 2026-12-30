@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export interface CartItem {
   id: string;
+  productId?: string;
   sku?: string;
   name: string;
   slug: string;
@@ -12,7 +13,10 @@ export interface CartItem {
   primary_rel: string;
   category: string;
   packagingType?: string;
+  packagingChoice?: 'standard' | 'upgraded';
   packagingFee?: number;
+  hamperBoxId?: string;
+  hamperItemIds?: string[];
   quantity: number;
 }
 

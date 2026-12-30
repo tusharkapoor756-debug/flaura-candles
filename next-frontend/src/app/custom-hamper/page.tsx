@@ -85,7 +85,7 @@ export default function CustomHamperPage() {
   const { addToCart } = useCart();
 
   useEffect(() => {
-    fetch('/api/products', { cache: 'no-store' })
+    fetch('/api/products')
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
@@ -94,7 +94,7 @@ export default function CustomHamperPage() {
       })
       .catch(err => console.error('Failed to sync live products:', err));
 
-    fetch('/api/hamper-config', { cache: 'no-store' })
+    fetch('/api/hamper-config')
       .then(res => res.json())
       .then(confData => {
         if (confData && Array.isArray(confData.boxes)) {
@@ -229,7 +229,9 @@ export default function CustomHamperPage() {
         slug: 'custom-hamper',
         price: totalHamperPrice,
         primary_rel: selectedBox.image,
-        category: 'Gift Hampers'
+        category: 'Gift Hampers',
+        hamperBoxId: selectedBox.id,
+        hamperItemIds: selectedItems.map(i => i.id),
       },
       1
     );

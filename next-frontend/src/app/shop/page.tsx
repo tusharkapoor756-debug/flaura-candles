@@ -26,7 +26,7 @@ export default function ShopPage() {
   const { addToCart, openCart, cartCount } = useCart();
 
   useEffect(() => {
-    fetch('/api/products', { cache: 'no-store' })
+    fetch('/api/products')
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
@@ -340,6 +340,7 @@ export default function ShopPage() {
                     onClick={() => {
                       addToCart({
                         id: product.id,
+                        productId: product.id,
                         sku: product.sku,
                         name: product.name,
                         slug: product.slug,

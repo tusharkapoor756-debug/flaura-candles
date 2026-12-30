@@ -83,7 +83,7 @@ export default function ProductDetailPage() {
       try {
         let data: Product[] = [];
         try {
-          const res = await fetch('/api/products', { cache: 'no-store' });
+          const res = await fetch('/api/products');
           const apiData = await res.json();
           if (Array.isArray(apiData) && apiData.length > 0) {
             data = apiData;
@@ -208,7 +208,7 @@ export default function ProductDetailPage() {
               availability: product.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
               itemCondition: 'https://schema.org/NewCondition',
             },
-          }),
+          }).replace(/</g, '\\u003c'),
         }}
       />
       {/* Breadcrumb Bar */}
@@ -550,6 +550,7 @@ export default function ProductDetailPage() {
                     : (packagingChoice === 'upgraded' ? 'Gift Wrap' : 'Standard');
                   addToCart({
                     id: `${product.id}-${selectedFragrance}-${packagingChoice}`,
+                    productId: product.id,
                     sku: product.sku,
                     name: `${product.name} (${selectedFragrance}${noteSuffix}) [${pkgShort}]`,
                     slug: product.slug,
@@ -558,6 +559,7 @@ export default function ProductDetailPage() {
                     primary_rel: product.primary_rel,
                     category: product.category,
                     packagingType: packagingLabel,
+                    packagingChoice,
                     packagingFee,
                   }, selectedQty);
                   openCart();

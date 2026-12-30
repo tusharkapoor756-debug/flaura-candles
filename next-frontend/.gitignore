@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 .flaura_private.json
+/.data/
 
 # vercel
 .vercel

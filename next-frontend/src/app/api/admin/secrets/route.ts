@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/adminAuth';
+import { getServerSiteConfig } from '@/lib/configServer';
 import { getPrivateRecord, IntegrationSecrets, setPrivateRecord } from '@/lib/privateConfig';
+import { isSameOriginRequest } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,14 +12,25 @@ export async function GET() {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const secrets = (await getPrivateRecord<IntegrationSecrets>('integrations')) || {};
+  const [secrets, cfg] = await Promise.all([
+    getPrivateRecord<IntegrationSecrets>('integrations'),
+    getServerSiteConfig(),
+  ]);
+
   return NextResponse.json({
-    hasRazorpaySecret: Boolean(secrets.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET),
-    hasShiprocketPassword: Boolean(secrets.shiprocketPassword || process.env.SHIPROCKET_PASSWORD),
+    hasRazorpaySecret: Boolean(secrets?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET),
+    hasShiprocketPassword: Boolean(secrets?.shiprocketPassword || process.env.SHIPROCKET_PASSWORD),
+    shiprocketEmail: cfg.shiprocketEmail || '',
+    shiprocketPickupLocation: cfg.shiprocketPickupLocation || 'Primary',
+    shiprocketAutoPush: Boolean(cfg.shiprocketAutoPush),
   });
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
   const authenticated = await isAdminAuthenticated();
   if (!authenticated) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });

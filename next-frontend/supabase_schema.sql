@@ -108,13 +108,18 @@ ALTER TABLE site_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reels ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hamper_config ENABLE ROW LEVEL SECURITY;
 
--- Allow public read
+-- Allow public read for non-sensitive catalog/config tables ONLY
+DROP POLICY IF EXISTS "Public Read Products" ON products;
+DROP POLICY IF EXISTS "Public Read SiteConfig" ON site_config;
+DROP POLICY IF EXISTS "Public Read Reels" ON reels;
+DROP POLICY IF EXISTS "Public Read HamperConfig" ON hamper_config;
+DROP POLICY IF EXISTS "Public Insert Orders" ON orders;
+DROP POLICY IF EXISTS "Public Read Orders" ON orders;
+
 CREATE POLICY "Public Read Products" ON products FOR SELECT USING (true);
 CREATE POLICY "Public Read SiteConfig" ON site_config FOR SELECT USING (true);
 CREATE POLICY "Public Read Reels" ON reels FOR SELECT USING (true);
 CREATE POLICY "Public Read HamperConfig" ON hamper_config FOR SELECT USING (true);
-CREATE POLICY "Public Insert Orders" ON orders FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public Read Orders" ON orders FOR SELECT USING (true);
 
 -- Allow full access to service_role (Admin Panel)
 CREATE POLICY "Admin All Products" ON products FOR ALL TO service_role USING (true) WITH CHECK (true);
@@ -141,3 +146,8 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS shiprocket_order_id TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS shiprocket_shipment_id TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS awb_code TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_name TEXT;
+
+-- Prevent Razorpay payment replay at the database level
+CREATE UNIQUE INDEX IF NOT EXISTS orders_razorpay_payment_id_uidx
+ON orders (razorpay_payment_id)
+WHERE razorpay_payment_id IS NOT NULL;

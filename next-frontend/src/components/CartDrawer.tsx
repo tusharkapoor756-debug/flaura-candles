@@ -123,26 +123,27 @@ export default function CartDrawer() {
     return true;
   };
 
-  const buildOrderPayload = (orderId: string, paymentMethod: string) => ({
-    orderNumber: orderId,
+  const buildOrderPayload = (paymentMethod: string) => ({
     customerName: customerName.trim(),
     phone: customerPhone.trim(),
     address: customerAddress.trim(),
     city: customerCity.trim() || 'Delhi',
     pincode: customerPincode.trim(),
+    couponCode: appliedCoupon?.code || undefined,
     items: cart.map(i => ({
       id: i.id,
+      productId: i.productId,
       sku: i.sku || 'FL-CAN-001',
       name: i.name,
+      slug: i.slug,
       price: i.price,
       quantity: i.quantity,
       packagingType: i.packagingType,
+      packagingChoice: i.packagingChoice,
       packagingFee: i.packagingFee,
+      hamperBoxId: i.hamperBoxId,
+      hamperItemIds: i.hamperItemIds,
     })),
-    subtotal: cartSubtotal,
-    shipping: shippingFee,
-    total: grandTotal,
-    status: 'Pending',
     paymentMethod,
   });
 
@@ -164,11 +165,14 @@ export default function CartDrawer() {
     if (!validateCheckoutForm()) return;
     setSubmitting(true);
     try {
-      const orderId = `FL-${Math.floor(1000 + Math.random() * 9000)}`;
+      const orderPayload = buildOrderPayload('Razorpay');
       const createRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: grandTotal, receipt: orderId }),
+        body: JSON.stringify({
+          items: orderPayload.items,
+          couponCode: orderPayload.couponCode,
+        }),
       });
       const createData = await createRes.json();
       if (!createRes.ok || !createData.success) {
@@ -184,14 +188,14 @@ export default function CartDrawer() {
         return;
       }
 
-      const orderPayload = buildOrderPayload(orderId, 'Razorpay');
+      const serverOrderNumber = createData.orderNumber || `FL-RZP`;
       const RazorpayCtor = (window as unknown as { Razorpay: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
       const rzp = new RazorpayCtor({
         key: createData.keyId || razorpayKeyId,
         amount: createData.amount,
         currency: createData.currency || 'INR',
         name: 'FLAURA Scented Candles',
-        description: `Order #${orderId}`,
+        description: `Order #${serverOrderNumber}`,
         order_id: createData.orderId,
         prefill: {
           name: customerName.trim(),
@@ -210,7 +214,7 @@ export default function CartDrawer() {
           const verifyData = await verifyRes.json();
           if (verifyRes.ok && verifyData.success) {
             clearCart();
-            setPaymentSuccessOrder(orderId);
+            setPaymentSuccessOrder(verifyData.order?.orderNumber || serverOrderNumber);
             setCheckoutStep('cart');
           } else {
             alert(verifyData.error || 'Payment verification failed.');
@@ -235,16 +239,20 @@ export default function CartDrawer() {
 
     setSubmitting(true);
 
-    const orderId = `FL-${Math.floor(1000 + Math.random() * 9000)}`;
-    const orderPayload = buildOrderPayload(orderId, 'WhatsApp Concierge');
+    const orderPayload = buildOrderPayload('WhatsApp Concierge');
+    let orderId = `FL-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    // Save order to backend
+    // Save order to backend (server computes authoritative totals & orderNumber)
     try {
-      await fetch('/api/orders', {
+      const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(orderPayload)
       });
+      const data = await res.json();
+      if (res.ok && data?.order?.orderNumber) {
+        orderId = data.order.orderNumber;
+      }
     } catch (err) {
       console.warn('Order local save attempt:', err);
     }

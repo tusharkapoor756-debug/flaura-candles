@@ -2,15 +2,11 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { AdminAuthRecord, getPrivateRecord } from './privateConfig';
 
-export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_INITIAL_PASSWORD || 'Flaura@2026';
 export const ADMIN_COOKIE_NAME = 'flaura_admin_session';
 
-function getSessionSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    'flaura-studio-delhi-india-session-key-2026'
-  );
+function getSessionSecret(): string | null {
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  return secret && secret.length >= 16 ? secret : null;
 }
 
 export function hashPassword(password: string, salt?: string): { salt: string; hash: string } {
@@ -36,15 +32,25 @@ export async function verifyAdminPassword(candidate: string): Promise<boolean> {
   if (stored && stored.salt && stored.hash) {
     return verifyPasswordHash(candidate, stored);
   }
-  // Fallback to default initial password if no custom password has been set yet
-  return candidate === DEFAULT_ADMIN_PASSWORD;
+  const initialPassword = process.env.ADMIN_INITIAL_PASSWORD;
+  if (!initialPassword) {
+    return false;
+  }
+  const candBuf = Buffer.from(candidate);
+  const initBuf = Buffer.from(initialPassword);
+  if (candBuf.length !== initBuf.length) return false;
+  return crypto.timingSafeEqual(candBuf, initBuf);
 }
 
 export function createSessionToken(): string {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new Error('ADMIN_SESSION_SECRET environment variable is not configured (min 16 characters).');
+  }
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 7; // 7 days
   const payload = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
   const sig = crypto
-    .createHmac('sha256', getSessionSecret())
+    .createHmac('sha256', secret)
     .update(payload)
     .digest('base64url');
   return `${payload}.${sig}`;
@@ -52,11 +58,13 @@ export function createSessionToken(): string {
 
 export function verifySessionToken(token?: string | null): boolean {
   if (!token || !token.includes('.')) return false;
+  const secret = getSessionSecret();
+  if (!secret) return false;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return false;
   try {
     const expectedSig = crypto
-      .createHmac('sha256', getSessionSecret())
+      .createHmac('sha256', secret)
       .update(payload)
       .digest('base64url');
     const sigBuf = Buffer.from(sig);

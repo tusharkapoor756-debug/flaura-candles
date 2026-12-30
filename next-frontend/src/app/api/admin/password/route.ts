@@ -5,10 +5,15 @@ import {
   verifyAdminPassword,
 } from '@/lib/adminAuth';
 import { setPrivateRecord } from '@/lib/privateConfig';
+import { isSameOriginRequest } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
   const authenticated = await isAdminAuthenticated();
   if (!authenticated) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
@@ -26,9 +31,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 12) {
       return NextResponse.json(
-        { success: false, error: 'New password must be at least 6 characters.' },
+        { success: false, error: 'New password must be at least 12 characters.' },
         { status: 400 }
       );
     }

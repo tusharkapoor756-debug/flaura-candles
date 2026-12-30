@@ -1,24 +1,44 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getServerSiteConfig } from '@/lib/configServer';
+import { calculateOrderPricing } from '@/lib/orderPricing';
 import { getPrivateRecord, IntegrationSecrets } from '@/lib/privateConfig';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const limit = checkRateLimit(`rzp_create:${clientIp}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many payment attempts. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await request.json();
-    const amount = Number(body?.amount);
-    const receipt = String(body?.receipt || `FL-${Date.now()}`);
 
+    const priced = await calculateOrderPricing(body?.items, body?.couponCode);
+    if (!priced.ok) {
+      return NextResponse.json({ success: false, error: priced.error }, { status: 400 });
+    }
+
+    const amount = priced.data.total;
     if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ success: false, error: 'Invalid order amount.' }, { status: 400 });
     }
 
-    const cfg = await getServerSiteConfig();
-    const secrets = (await getPrivateRecord<IntegrationSecrets>('integrations')) || {};
+    const orderNumber = `FL-${crypto.randomInt(100000, 999999)}`;
+
+    const [cfg, secrets] = await Promise.all([
+      getServerSiteConfig(),
+      getPrivateRecord<IntegrationSecrets>('integrations'),
+    ]);
 
     const keyId = (cfg.razorpayKeyId || process.env.RAZORPAY_KEY_ID || '').trim();
-    const keySecret = (secrets.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET || '').trim();
+    const keySecret = (secrets?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET || '').trim();
 
     if (!cfg.razorpayEnabled || !keyId || !keySecret) {
       return NextResponse.json(
@@ -37,10 +57,11 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         amount: Math.round(amount * 100), // paise
         currency: 'INR',
-        receipt: receipt.slice(0, 40),
+        receipt: orderNumber,
         notes: {
           brand: 'FLAURA Scented Candles',
           city: 'Delhi, India',
+          orderNumber,
         },
       }),
     });
@@ -59,6 +80,7 @@ export async function POST(request: Request) {
       amount: rzpData.amount,
       currency: rzpData.currency || 'INR',
       keyId,
+      orderNumber,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Razorpay create-order error';

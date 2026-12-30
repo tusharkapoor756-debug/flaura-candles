@@ -81,11 +81,22 @@ export async function compressImageToWebP(
  */
 export function getInstagramEmbedUrl(url: string): string {
   if (!url) return '';
-  const match = url.match(/(?:reels?|p|tv)\/([A-Za-z0-9_-]+)/);
-  if (match && match[1]) {
-    return `https://www.instagram.com/reel/${match[1]}/embed/`;
+  try {
+    const parsed = new URL(url);
+    if (
+      parsed.protocol !== 'https:' ||
+      (parsed.hostname !== 'instagram.com' && !parsed.hostname.endsWith('.instagram.com'))
+    ) {
+      return '';
+    }
+    const match = parsed.pathname.match(/\/(?:reels?|p|tv)\/([A-Za-z0-9_-]+)/);
+    if (match && match[1]) {
+      return `https://www.instagram.com/reel/${match[1]}/embed/`;
+    }
+  } catch {
+    return '';
   }
-  return url;
+  return '';
 }
 
 export function getYouTubeEmbedUrl(url: string): string | null {

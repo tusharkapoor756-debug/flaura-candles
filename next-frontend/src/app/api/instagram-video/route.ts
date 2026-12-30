@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
       const res = await fetch(target, {
         headers,
         cache: 'no-store',
+        redirect: 'manual',
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) continue;

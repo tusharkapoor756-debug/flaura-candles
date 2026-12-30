@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { supabaseAdmin } from '@/lib/supabase';
-
-export const dynamic = 'force-dynamic';
+import { isAdminAuthenticated } from '@/lib/adminAuth';
+import { getServerHamperConfig, invalidateHamperConfigCache } from '@/lib/orderPricing';
+import { isSameOriginRequest } from '@/lib/rateLimit';
 
 const configPath = path.join(process.cwd(), 'public', 'hamper_config.json');
 
@@ -74,60 +75,34 @@ function normalizeBoxes(boxes: unknown): BoxConfigItem[] {
   return normalized;
 }
 
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+};
+
 export async function GET() {
-  const noCacheHeaders = {
-    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-    Pragma: 'no-cache',
-    Expires: '0',
-  };
-
-  try {
-    const { data, error } = await supabaseAdmin
-      .from('hamper_config')
-      .select('*')
-      .eq('id', 'current')
-      .single();
-
-    if (!error && data) {
-      return NextResponse.json(
-        {
-          maxItems: data.max_items ?? 6,
-          discountPercent: data.discount_percent ?? 10,
-          discountMinItems: data.discount_min_items ?? 4,
-          boxes: normalizeBoxes(data.boxes),
-          seals: data.seals ?? [],
-        },
-        { headers: noCacheHeaders }
-      );
-    }
-  } catch (dbErr) {
-    console.warn('Supabase hamper config fetch error:', dbErr);
-  }
-
-  try {
-    if (fs.existsSync(configPath)) {
-      const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      return NextResponse.json(
-        { ...data, boxes: normalizeBoxes(data.boxes) },
-        { headers: noCacheHeaders }
-      );
-    }
-  } catch (err) {
-    console.error('Error reading hamper config:', err);
-  }
+  const config = await getServerHamperConfig();
   return NextResponse.json(
     {
-      maxItems: 6,
-      discountPercent: 10,
-      discountMinItems: 4,
-      boxes: [DEFAULT_NAVY_BOX, DEFAULT_HAMPER_BAG],
-      seals: [],
+      maxItems: config.maxItems ?? 6,
+      discountPercent: config.discountPercent ?? 10,
+      discountMinItems: config.discountMinItems ?? 4,
+      boxes: normalizeBoxes(config.boxes),
+      seals: config.seals ?? [],
     },
-    { headers: noCacheHeaders }
+    { headers: PUBLIC_CACHE_HEADERS }
   );
 }
 
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ success: false, error: 'Invalid request origin.' }, { status: 403 });
+  }
+
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
 
@@ -181,6 +156,7 @@ export async function POST(request: Request) {
       );
     }
 
+    invalidateHamperConfigCache();
     return NextResponse.json({ success: true, config: normalizedConfig });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';

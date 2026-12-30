@@ -411,6 +411,12 @@ export default function AdminDashboard() {
         const data = await res.json();
         setHasRazorpaySecret(Boolean(data.hasRazorpaySecret));
         setHasShiprocketPassword(Boolean(data.hasShiprocketPassword));
+        setConfig(prev => ({
+          ...prev,
+          shiprocketEmail: data.shiprocketEmail ?? prev.shiprocketEmail ?? '',
+          shiprocketPickupLocation: data.shiprocketPickupLocation ?? prev.shiprocketPickupLocation ?? 'Primary',
+          shiprocketAutoPush: Boolean(data.shiprocketAutoPush ?? prev.shiprocketAutoPush),
+        }));
       }
     } catch {
       // ignore
@@ -1287,7 +1293,7 @@ export default function AdminDashboard() {
                         <div style={{ fontSize: '10px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
                           Topic: {inq.topic}
                         </div>
-                        <p className="admin-whatsapp-msg">"{inq.message}"</p>
+                        <p className="admin-whatsapp-msg">&ldquo;{inq.message}&rdquo;</p>
                         <a
                           href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(inq.customerName)},%20thank%20you%20for%20reaching%20out%20to%20Flaura%20Studio!`}
                           target="_blank"
@@ -1830,7 +1836,7 @@ export default function AdminDashboard() {
                       </h4>
                       <p style={{ fontSize: '12px', color: '#A89886', margin: '0 0 12px 0' }}>{inq.phone}</p>
                       <div style={{ background: '#0A0908', border: '1px solid rgba(201,164,106,0.15)', padding: '12px', borderRadius: '6px', fontSize: '13px', color: 'rgba(245,235,221,0.85)', lineHeight: 1.5, marginBottom: '16px' }}>
-                        "{inq.message}"
+                        &ldquo;{inq.message}&rdquo;
                       </div>
                     </div>
                     <a
@@ -2306,7 +2312,7 @@ export default function AdminDashboard() {
                           desc: 'Category card image for Curated Luxury Hampers'
                         }
                       ].map((item) => {
-                        const currentVal = (config as any)[item.key] || item.defaultSrc;
+                        const currentVal = (config as unknown as Record<string, string | undefined>)[item.key] || item.defaultSrc;
                         return (
                           <div
                             key={item.key}
@@ -2415,7 +2421,7 @@ export default function AdminDashboard() {
                               <div style={{ marginTop: '8px' }}>
                                 <input
                                   type="text"
-                                  value={(config as any)[item.key] || ''}
+                                  value={(config as unknown as Record<string, string | undefined>)[item.key] || ''}
                                   onChange={(e) => setConfig({ ...config, [item.key]: e.target.value })}
                                   placeholder={item.defaultSrc}
                                   style={{
@@ -2584,11 +2590,11 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label className="admin-label">New Password (min 6 chars)</label>
+                      <label className="admin-label">New Password (min 12 chars)</label>
                       <input
                         type="password"
                         required
-                        minLength={6}
+                        minLength={12}
                         value={newPassword}
                         onChange={e => setNewPassword(e.target.value)}
                         className="admin-input"
@@ -2599,7 +2605,7 @@ export default function AdminDashboard() {
                       <input
                         type="password"
                         required
-                        minLength={6}
+                        minLength={12}
                         value={confirmNewPassword}
                         onChange={e => setConfirmNewPassword(e.target.value)}
                         className="admin-input"

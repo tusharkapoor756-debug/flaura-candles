@@ -22,21 +22,28 @@ interface LocalPrivateStore {
 }
 
 function readLocalStore(): LocalPrivateStore {
+  if (process.env.VERCEL) return {};
   try {
     if (fs.existsSync(PRIVATE_FILE_PATH)) {
       return JSON.parse(fs.readFileSync(PRIVATE_FILE_PATH, 'utf8'));
     }
   } catch (err) {
-    console.warn('Could not read local private store:', err);
+    console.error('Could not read local private store:', err);
   }
   return {};
 }
 
-function writeLocalStore(store: LocalPrivateStore): void {
+function writeLocalStore(store: LocalPrivateStore): { ok: boolean; error?: string } {
+  if (process.env.VERCEL) {
+    return { ok: false, error: 'Local filesystem is read-only on Vercel.' };
+  }
   try {
     fs.writeFileSync(PRIVATE_FILE_PATH, JSON.stringify(store, null, 2), 'utf8');
+    return { ok: true };
   } catch (err) {
-    console.warn('Could not write local private store (read-only fs?):', err);
+    const msg = err instanceof Error ? err.message : 'Failed to write local private store';
+    console.error('Could not write local private store:', msg);
+    return { ok: false, error: msg };
   }
 }
 
@@ -48,21 +55,27 @@ export async function getPrivateRecord<T>(id: 'admin_auth' | 'integrations'): Pr
       .eq('id', id)
       .single();
 
-    if (!error && data && data.value) {
+    if (error) {
+      // PGRST116 = no rows found, which is normal before initial setup
+      if (error.code !== 'PGRST116') {
+        console.warn(`Supabase private_config read (${id}) error:`, error.message);
+      }
+    } else if (data && data.value) {
       return data.value as T;
     }
   } catch (err) {
-    console.warn(`Supabase private_config read (${id}) fallback:`, err);
+    console.warn(`Supabase private_config read (${id}) exception:`, err);
   }
 
   const local = readLocalStore();
   return (local[id] as T) || null;
 }
 
-export async function setPrivateRecord<T>(id: 'admin_auth' | 'integrations', value: T): Promise<{ ok: boolean; error?: string }> {
-  const local = readLocalStore();
-  (local as Record<string, unknown>)[id] = value;
-  writeLocalStore(local);
+export async function setPrivateRecord<T>(
+  id: 'admin_auth' | 'integrations',
+  value: T
+): Promise<{ ok: boolean; error?: string }> {
+  let dbErrorMsg: string | undefined;
 
   try {
     const { error } = await supabaseAdmin
@@ -76,14 +89,32 @@ export async function setPrivateRecord<T>(id: 'admin_auth' | 'integrations', val
         { onConflict: 'id' }
       );
 
-    if (error) {
-      console.warn(`Supabase private_config write (${id}) error:`, error.message);
-      if (process.env.VERCEL) {
-        return { ok: false, error: error.message };
+    if (!error) {
+      // Also mirror to local store in non-Vercel dev environments
+      if (!process.env.VERCEL) {
+        const local = readLocalStore();
+        (local as Record<string, unknown>)[id] = value;
+        writeLocalStore(local);
       }
+      return { ok: true };
     }
+
+    dbErrorMsg = error.message;
+    console.error(`Supabase private_config write (${id}) error:`, dbErrorMsg);
   } catch (err) {
-    console.warn(`Supabase private_config write (${id}) exception:`, err);
+    dbErrorMsg = err instanceof Error ? err.message : 'Supabase write exception';
+    console.error(`Supabase private_config write (${id}) exception:`, dbErrorMsg);
+  }
+
+  if (process.env.VERCEL) {
+    return { ok: false, error: dbErrorMsg || 'Failed to persist private config to Supabase.' };
+  }
+
+  const local = readLocalStore();
+  (local as Record<string, unknown>)[id] = value;
+  const localRes = writeLocalStore(local);
+  if (!localRes.ok) {
+    return { ok: false, error: dbErrorMsg || localRes.error || 'Failed to persist private config.' };
   }
 
   return { ok: true };
