@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/journal',
     '/contact',
     '/privacy-policy',
+    '/cookie-policy',
     '/refund-policy',
     '/shipping-policy',
     '/terms',

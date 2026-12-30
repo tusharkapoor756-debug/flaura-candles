@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import Footer from '@/components/Footer';
 
 interface Product {
   id: string;
@@ -728,6 +729,7 @@ export default function ProductDetailPage() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

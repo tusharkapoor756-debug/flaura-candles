@@ -249,6 +249,44 @@ export default function ShopPage() {
           </div>
 
           {/* 70 Products Grid with direct Link to Product Page & Add to Bag */}
+          {selectedCategory === 'Gift Hampers' && filteredProducts.length === 0 ? (
+            <div
+              style={{
+                background: '#120F0C',
+                border: '1px solid rgba(201, 164, 106, 0.3)',
+                borderRadius: '14px',
+                padding: '48px 24px',
+                textAlign: 'center',
+                maxWidth: '560px',
+                margin: '24px auto'
+              }}
+            >
+              <div style={{ fontSize: '32px', marginBottom: '12px' }}>🎁</div>
+              <h3 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '22px', color: '#F5EBDD', margin: '0 0 8px 0' }}>
+                Build Your Bespoke Gift Hamper
+              </h3>
+              <p style={{ color: '#B8A896', fontSize: '13px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
+                Choose our Signature Hamper Bag or Navy Keepsake Box, hand-pick 2 to 6 candles, and personalize with a wax-sealed calligraphy note.
+              </p>
+              <Link
+                href="/custom-hamper"
+                style={{
+                  display: 'inline-block',
+                  background: '#C9A46A',
+                  color: '#080705',
+                  padding: '12px 24px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  textDecoration: 'none'
+                }}
+              >
+                Build Custom Hamper &rarr;
+              </Link>
+            </div>
+          ) : (
           <div className="product-grid">
             {filteredProducts.map(product => (
               <div key={product.id} className="product-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -338,6 +376,7 @@ export default function ShopPage() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 
@@ -363,6 +402,12 @@ export default function ShopPage() {
             <Link href="/shop">Shop</Link>
             <Link href="/about">About</Link>
             <Link href="/journal">Journal</Link>
+            <Link href="/shipping-policy">Shipping</Link>
+            <Link href="/refund-policy">Refund Policy</Link>
+            <Link href="/privacy-policy">Privacy</Link>
+            <Link href="/cookie-policy">Cookies</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/copyright">Copyright</Link>
             <Link href="/contact">Contact</Link>
           </nav>
 

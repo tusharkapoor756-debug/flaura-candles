@@ -947,12 +947,20 @@ export default function CartDrawer() {
                       100% Non-Refundable &amp; No Replacement
                     </Link>
                     , and I agree to the{' '}
+                    <Link href="/shipping-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
+                      Shipping Policy
+                    </Link>
+                    ,{' '}
                     <Link href="/terms" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
                       Terms
+                    </Link>
+                    ,{' '}
+                    <Link href="/privacy-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
+                      Privacy
                     </Link>{' '}
                     &amp;{' '}
-                    <Link href="/privacy-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
-                      Privacy Policy
+                    <Link href="/cookie-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
+                      Cookie Policy
                     </Link>.
                   </span>
                 </label>

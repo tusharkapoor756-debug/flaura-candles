@@ -246,4 +246,8 @@
   .desktop-hamper-preview {
     display: none !important;
   }
+  .flaura-cookie-banner {
+    bottom: 84px !important;
+    z-index: 9995 !important;
+  }
 }

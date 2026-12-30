@@ -5,6 +5,7 @@ import "./flaura-mobile.css";
 import { CartProvider } from "@/context/CartContext";
 import CartDrawer from "@/components/CartDrawer";
 import MobileNavigationSystem from "@/components/MobileNavigationSystem";
+import CookieConsentBanner from "@/components/CookieConsentBanner";
 
 export const metadata: Metadata = {
   title: "FLAURA | Handcrafted Luxury Botanical Wax Sanctuary",
@@ -100,6 +101,7 @@ export default function RootLayout({
           {children}
           <CartDrawer />
           <MobileNavigationSystem />
+          <CookieConsentBanner />
         </CartProvider>
       </body>
     </html>

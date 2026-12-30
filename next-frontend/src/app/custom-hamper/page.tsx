@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import initialProductsData from '../../../public/products.json';
 import DynamicAnnouncementBar from '@/components/DynamicAnnouncementBar';
-import AnimatedHamperBox from '@/components/AnimatedHamperBox';
+import Footer from '@/components/Footer';
 
 interface Product {
   id: string;
@@ -81,11 +81,6 @@ export default function CustomHamperPage() {
 
   // Mobile Drawer for Quick Inspection
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [isBoxSealed, setIsBoxSealed] = useState(false);
-
-  useEffect(() => {
-    setIsBoxSealed(currentStep === 3);
-  }, [currentStep]);
 
   const { addToCart } = useCart();
 
@@ -193,15 +188,6 @@ export default function CustomHamperPage() {
 
   const removeSlotAtIndex = (slotIdx: number) => {
     setSelectedItems(prev => prev.filter((_, i) => i !== slotIdx));
-  };
-
-  const swapSlots = (idxA: number, idxB: number) => {
-    setSelectedItems(prev => {
-      if (idxA < 0 || idxB < 0 || idxA >= prev.length || idxB >= prev.length) return prev;
-      const next = [...prev];
-      [next[idxA], next[idxB]] = [next[idxB], next[idxA]];
-      return next;
-    });
   };
 
   // Pricing & Discounts
@@ -598,19 +584,93 @@ export default function CustomHamperPage() {
                 )}
               </div>
 
-              {/* Interactive Animated 3D Hamper Box */}
+              {/* Clean Selected Items List */}
               <div style={{ marginBottom: '16px' }}>
-                <AnimatedHamperBox
-                  selectedItems={selectedItems}
-                  maxSlots={maxSlots}
-                  boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
-                  sealName={selectedSeal || 'Bespoke Flaura Monogram'}
-                  isSealed={isBoxSealed}
-                  onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
-                  onRemoveItem={removeSlotAtIndex}
-                  onSwapItems={swapSlots}
-                  getProductImgSrc={getProductImgSrc}
-                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#C9A46A', fontWeight: 600 }}>
+                    Added Creations ({selectedItems.length}/{maxSlots})
+                  </span>
+                  {selectedItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedItems([])}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#B8A896',
+                        fontSize: '11px',
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                        padding: 0,
+                      }}
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+
+                {selectedItems.length === 0 ? (
+                  <div
+                    style={{
+                      background: '#0B0907',
+                      border: '1px dashed rgba(201, 164, 106, 0.25)',
+                      borderRadius: '8px',
+                      padding: '14px',
+                      textAlign: 'center',
+                      fontSize: '12px',
+                      color: '#8E8070',
+                    }}
+                  >
+                    Select 2 to {maxSlots} candles from the cards to add them to your hamper.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+                    {selectedItems.map((item, idx) => (
+                      <div
+                        key={`${item.id}-${idx}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          background: '#0B0907',
+                          border: '1px solid rgba(201, 164, 106, 0.18)',
+                          borderRadius: '8px',
+                          padding: '8px 10px',
+                        }}
+                      >
+                        <img
+                          src={getProductImgSrc(item.primary_rel)}
+                          alt={item.name}
+                          style={{ width: '38px', height: '38px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#F5EBDD', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {item.name}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#C9A46A', fontWeight: 600 }}>₹{item.price}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeSlotAtIndex(idx)}
+                          aria-label={`Remove ${item.name}`}
+                          style={{
+                            background: 'rgba(248, 113, 113, 0.1)',
+                            border: '1px solid rgba(248, 113, 113, 0.25)',
+                            color: '#F87171',
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '6px',
+                            fontSize: '12px',
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Calligraphy Card Preview */}
@@ -621,7 +681,7 @@ export default function CustomHamperPage() {
                     <span>{selectedSeal}</span>
                   </div>
                   <div style={{ fontFamily: 'Playfair Display, Georgia, serif', fontStyle: 'italic', fontSize: '12px', lineHeight: 1.4 }}>
-                    "{giftNote}"
+                    &ldquo;{giftNote}&rdquo;
                   </div>
                 </div>
               )}
@@ -867,20 +927,37 @@ export default function CustomHamperPage() {
                   </div>
                 </div>
 
-                {/* Live Compact Mini-Box Preview (Mobile Step 2) */}
-                <div className="mobile-only-preview" style={{ marginBottom: '14px' }}>
-                  <AnimatedHamperBox
-                    selectedItems={selectedItems}
-                    maxSlots={maxSlots}
-                    boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
-                    sealName={selectedSeal || 'Bespoke Flaura Monogram'}
-                    isSealed={false}
-                    onRemoveItem={removeSlotAtIndex}
-                    onSwapItems={swapSlots}
-                    getProductImgSrc={getProductImgSrc}
-                    compact
-                  />
-                </div>
+                {/* Selected Box Real Image Summary (Mobile Step 2) */}
+                {selectedBox && (
+                  <div
+                    className="mobile-only-preview"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      background: '#120F0C',
+                      border: '1px solid rgba(201, 164, 106, 0.25)',
+                      borderRadius: '10px',
+                      padding: '10px',
+                      marginBottom: '12px',
+                    }}
+                  >
+                    <img
+                      src={selectedBox.image}
+                      alt={selectedBox.title}
+                      style={{ width: '56px', height: '56px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: '10px', color: '#C9A46A', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                        Chosen Packaging
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#F5EBDD', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {selectedBox.title}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#B8A896' }}>₹{selectedBox.price}</div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Mobile Selected Visual Chips Bar */}
                 <div
@@ -1609,22 +1686,6 @@ export default function CustomHamperPage() {
               </div>
             )}
 
-            {/* Interactive Animated 3D Hamper Box (Mobile) */}
-            <div style={{ marginBottom: '14px' }}>
-              <AnimatedHamperBox
-                selectedItems={selectedItems}
-                maxSlots={maxSlots}
-                boxTitle={selectedBox?.title || 'Signature Navy Keepsake Box'}
-                sealName={selectedSeal || 'Bespoke Flaura Monogram'}
-                isSealed={isBoxSealed}
-                onToggleSeal={() => setIsBoxSealed((prev) => !prev)}
-                onRemoveItem={removeSlotAtIndex}
-                onSwapItems={swapSlots}
-                getProductImgSrc={getProductImgSrc}
-                compact
-              />
-            </div>
-
             {/* Selected Items */}
             <div style={{ marginBottom: '14px' }}>
               <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#C9A46A', marginBottom: '8px' }}>
@@ -1660,7 +1721,7 @@ export default function CustomHamperPage() {
             {/* Gift Note preview */}
             {giftNote && (
               <div style={{ background: '#FAF7F1', color: '#14110E', padding: '10px 12px', borderRadius: '6px', fontSize: '11px', marginBottom: '14px' }}>
-                <strong>Note for {recipientName || 'Recipient'}:</strong> "{giftNote}" ({selectedSeal})
+                <strong>Note for {recipientName || 'Recipient'}:</strong> &ldquo;{giftNote}&rdquo; ({selectedSeal})
               </div>
             )}
 
@@ -1686,6 +1747,10 @@ export default function CustomHamperPage() {
           </div>
         </div>
       )}
+
+      <div style={{ marginTop: '48px' }}>
+        <Footer />
+      </div>
     </div>
   );
 }

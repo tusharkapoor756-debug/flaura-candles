@@ -197,6 +197,12 @@ export default function JournalPage() {
             <Link href="/shop">Shop</Link>
             <Link href="/about">About</Link>
             <Link href="/journal">Journal</Link>
+            <Link href="/shipping-policy">Shipping</Link>
+            <Link href="/refund-policy">Refund Policy</Link>
+            <Link href="/privacy-policy">Privacy</Link>
+            <Link href="/cookie-policy">Cookies</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/copyright">Copyright</Link>
             <Link href="/contact">Contact</Link>
           </nav>
 

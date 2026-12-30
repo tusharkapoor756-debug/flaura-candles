@@ -43,6 +43,7 @@ export default function Footer() {
           <h4 className="text-xs uppercase tracking-[0.2em] text-[#C9A46A] mb-4">Policies &amp; Concierge</h4>
           <ul className="space-y-1.5 text-xs text-[#F5EBDD]/70 mb-4">
             <li><Link href="/privacy-policy" className="hover:text-[#C9A46A]">Privacy Policy (DPDP 2023)</Link></li>
+            <li><Link href="/cookie-policy" className="hover:text-[#C9A46A]">Cookie Policy</Link></li>
             <li><Link href="/refund-policy" className="hover:text-[#C9A46A]">100% Non-Refundable Policy</Link></li>
             <li><Link href="/shipping-policy" className="hover:text-[#C9A46A]">Shipping Policy</Link></li>
             <li><Link href="/terms" className="hover:text-[#C9A46A]">Terms &amp; Conditions</Link></li>
