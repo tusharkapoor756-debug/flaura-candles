@@ -106,6 +106,41 @@ export default function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'What wax are FLAURA scented candles made of?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'All FLAURA candles are hand-poured in Delhi, India using 100% pure botanical soy wax, lead-free cotton wicks, and IFRA-certified phthalate-free fragrance oils.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'Do you offer custom gift hampers and gift packaging?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Yes! You can add gift packaging to any single candle, choose between a Hamper Bag or Signature Navy Keepsake Box for Gift Hamper combos, or build a bespoke hamper on our Custom Hamper Studio.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'What is FLAURA’s shipping and refund policy?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'We offer complimentary Pan-India shipping on orders above ₹999 (₹99 flat below ₹999). Because every candle is handcrafted and poured to order, all sales are 100% non-refundable with no replacements or cancellations.',
+                },
+              },
+            ],
+          }),
+        }}
+      />
       <DynamicAnnouncementBar />
       {parts.length === 2 ? (
         <div id="flaura-production-storefront">

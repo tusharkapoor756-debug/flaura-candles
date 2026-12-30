@@ -12,6 +12,14 @@
       "inStock": true
     },
     {
+      "id": "bag-hamper",
+      "title": "Signature Flaura Hamper Bag",
+      "subtitle": "Luxury structured gift bag with satin ribbon handles & shredded tissue bed",
+      "price": 99,
+      "image": "/assets/reference_crops/ref_col_hamper_hd.jpg",
+      "inStock": true
+    },
+    {
       "id": "box-velvet-heirloom",
       "title": "Heirloom Velvet Box with Gold Wax Seal",
       "subtitle": "Textured velvet keepsake box hand-stamped with genuine Flaura metallic seal",

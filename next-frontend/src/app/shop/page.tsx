@@ -26,17 +26,29 @@ export default function ShopPage() {
   const { addToCart, openCart, cartCount } = useCart();
 
   useEffect(() => {
-    fetch('/products.json')
+    fetch('/api/products', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data)) setProducts(data);
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts(data);
+        } else {
+          return fetch('/products.json').then(r => r.json()).then(d => Array.isArray(d) && setProducts(d));
+        }
       })
-      .catch(err => console.error('Error loading products:', err));
+      .catch(() => {
+        fetch('/products.json')
+          .then(res => res.json())
+          .then(data => {
+            if (Array.isArray(data)) setProducts(data);
+          })
+          .catch(err => console.error('Error loading products:', err));
+      });
   }, []);
 
   const categories = [
     { label: 'All Products', value: 'ALL' },
-    { label: '🎁 Gift Hampers', value: 'HAMPER_LINK' },
+    { label: '🎁 Build Custom Hamper', value: 'HAMPER_LINK' },
+    { label: 'Gift Hampers', value: 'Gift Hampers' },
     { label: 'Ceramic', value: 'Ceramic Candles' },
     { label: 'Jar Candles', value: 'Jar Candles' },
     { label: 'Sculptures', value: 'Wax Sculptures' },

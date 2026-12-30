@@ -37,6 +37,12 @@ export default function CartDrawer() {
   const [appliedCoupon, setAppliedCoupon] = useState<CouponItem | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
 
+  // Razorpay & Policy Acknowledgment State
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
+  const [razorpayKeyId, setRazorpayKeyId] = useState('');
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
     fetch('/api/config')
@@ -44,6 +50,10 @@ export default function CartDrawer() {
       .then(cfg => {
         if (cfg && Array.isArray(cfg.coupons)) {
           setAvailableCoupons(cfg.coupons);
+        }
+        if (cfg) {
+          setRazorpayEnabled(Boolean(cfg.razorpayEnabled));
+          setRazorpayKeyId(String(cfg.razorpayKeyId || ''));
         }
       })
       .catch(() => {});
@@ -93,45 +103,140 @@ export default function CartDrawer() {
     setCheckoutStep('details');
   };
 
-  const handleFinalOrderSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const validateCheckoutForm = () => {
     if (!customerName.trim()) {
       alert('Please enter your full name.');
-      return;
+      return false;
     }
     if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
       alert('Please enter a valid 10-digit WhatsApp phone number.');
-      return;
+      return false;
     }
     if (!customerAddress.trim()) {
       alert('Please enter your complete delivery address.');
-      return;
+      return false;
     }
+    if (!policyAccepted) {
+      alert('Please acknowledge the 100% Non-Refundable & Terms policy before placing your order.');
+      return false;
+    }
+    return true;
+  };
+
+  const buildOrderPayload = (orderId: string, paymentMethod: string) => ({
+    orderNumber: orderId,
+    customerName: customerName.trim(),
+    phone: customerPhone.trim(),
+    address: customerAddress.trim(),
+    city: customerCity.trim() || 'Delhi',
+    pincode: customerPincode.trim(),
+    items: cart.map(i => ({
+      id: i.id,
+      sku: i.sku || 'FL-CAN-001',
+      name: i.name,
+      price: i.price,
+      quantity: i.quantity,
+      packagingType: i.packagingType,
+      packagingFee: i.packagingFee,
+    })),
+    subtotal: cartSubtotal,
+    shipping: shippingFee,
+    total: grandTotal,
+    status: 'Pending',
+    paymentMethod,
+  });
+
+  const loadRazorpayScript = (): Promise<boolean> => {
+    return new Promise(resolve => {
+      if (typeof window !== 'undefined' && (window as unknown as { Razorpay?: unknown }).Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleRazorpayCheckout = async () => {
+    if (!validateCheckoutForm()) return;
+    setSubmitting(true);
+    try {
+      const orderId = `FL-${Math.floor(1000 + Math.random() * 9000)}`;
+      const createRes = await fetch('/api/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: grandTotal, receipt: orderId }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok || !createData.success) {
+        alert(createData.error || 'Could not initiate Razorpay checkout.');
+        setSubmitting(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        alert('Failed to load Razorpay payment gateway. Please try WhatsApp Checkout.');
+        setSubmitting(false);
+        return;
+      }
+
+      const orderPayload = buildOrderPayload(orderId, 'Razorpay');
+      const RazorpayCtor = (window as unknown as { Razorpay: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+      const rzp = new RazorpayCtor({
+        key: createData.keyId || razorpayKeyId,
+        amount: createData.amount,
+        currency: createData.currency || 'INR',
+        name: 'FLAURA Scented Candles',
+        description: `Order #${orderId}`,
+        order_id: createData.orderId,
+        prefill: {
+          name: customerName.trim(),
+          contact: customerPhone.trim(),
+        },
+        theme: { color: '#C9A46A' },
+        handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          const verifyRes = await fetch('/api/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...response,
+              orderPayload,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyRes.ok && verifyData.success) {
+            clearCart();
+            setPaymentSuccessOrder(orderId);
+            setCheckoutStep('cart');
+          } else {
+            alert(verifyData.error || 'Payment verification failed.');
+          }
+          setSubmitting(false);
+        },
+        modal: {
+          ondismiss: () => setSubmitting(false),
+        },
+      });
+      rzp.open();
+    } catch (err) {
+      console.error('Razorpay checkout error:', err);
+      alert('Payment initialization failed.');
+      setSubmitting(false);
+    }
+  };
+
+  const handleFinalOrderSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!validateCheckoutForm()) return;
 
     setSubmitting(true);
 
     const orderId = `FL-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    const orderPayload = {
-      orderNumber: orderId,
-      customerName: customerName.trim(),
-      phone: customerPhone.trim(),
-      address: customerAddress.trim(),
-      city: customerCity.trim() || 'Pan-India',
-      pincode: customerPincode.trim(),
-      items: cart.map(i => ({
-        id: i.id,
-        sku: i.sku || 'FL-CAN-001',
-        name: i.name,
-        price: i.price,
-        quantity: i.quantity
-      })),
-      subtotal: cartSubtotal,
-      shipping: shippingFee,
-      total: grandTotal,
-      status: 'Pending',
-      paymentMethod: 'WhatsApp Concierge'
-    };
+    const orderPayload = buildOrderPayload(orderId, 'WhatsApp Concierge');
 
     // Save order to backend
     try {
@@ -148,7 +253,7 @@ export default function CartDrawer() {
     const itemsLines = cart
       .map(
         (i, idx) =>
-          `  ${idx + 1}. [${i.sku || 'FL-CAN'}] ${i.name}%0A     Qty: ${i.quantity} × ₹${i.price} = ₹${i.quantity * i.price}`
+          `  ${idx + 1}. [${i.sku || 'FL-CAN'}] ${i.name}${i.packagingType ? ` (${i.packagingType})` : ''}%0A     Qty: ${i.quantity} × ₹${i.price} = ₹${i.quantity * i.price}`
       )
       .join('%0A');
 
@@ -159,7 +264,7 @@ export default function CartDrawer() {
         ? `🎟️ *Coupon (${appliedCoupon.code}):* -₹${couponDiscount}%0A`
         : '';
 
-    const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A${couponLine}🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
+    const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A${couponLine}🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0A(Acknowledged: 100%25 Non-Refundable / All Sales Final)%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
 
     setSubmitting(false);
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
@@ -307,6 +412,24 @@ export default function CartDrawer() {
           {/* ================= STEP 1: CART ITEMS ================= */}
           {checkoutStep === 'cart' && (
             <>
+              {paymentSuccessOrder && (
+                <div style={{ background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.4)', borderRadius: '10px', padding: '18px', marginBottom: '16px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '24px', marginBottom: '6px' }}>✨</div>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#34D399' }}>
+                    Payment Confirmed! Order #{paymentSuccessOrder}
+                  </div>
+                  <p style={{ fontSize: '12px', color: '#F5EBDD', marginTop: '6px', lineHeight: 1.5 }}>
+                    Thank you for ordering from FLAURA Delhi. Your handcrafted soy wax order is now in our pouring queue.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentSuccessOrder(null)}
+                    style={{ marginTop: '8px', background: 'transparent', border: 'none', color: '#C9A46A', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline' }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
               {cart.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px 0', color: '#B8A896' }}>
                   <div style={{ fontSize: '38px', marginBottom: '12px' }}>🕯️</div>
@@ -416,6 +539,7 @@ export default function CartDrawer() {
                           </div>
                           <div style={{ fontSize: '10px', color: '#888', marginTop: '2px' }}>
                             {item.category}
+                            {item.packagingType ? ` • ${item.packagingType}` : ''}
                           </div>
                         </div>
 
@@ -795,32 +919,99 @@ export default function CartDrawer() {
                 <span>Proceed To Delivery Info &rarr;</span>
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleFinalOrderSubmit}
-                style={{
-                  width: '100%',
-                  background: '#25D366',
-                  color: '#080705',
-                  border: 'none',
-                  padding: '14px 20px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  cursor: submitting ? 'wait' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 16px rgba(37, 211, 102, 0.25)',
-                  transition: 'transform 0.2s ease'
-                }}
-              >
-                <span>💬 Place Order on WhatsApp ({grandTotal}) &rarr;</span>
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '8px',
+                    fontSize: '11px',
+                    color: '#E5D5BE',
+                    background: 'rgba(201, 164, 106, 0.08)',
+                    border: '1px solid rgba(201, 164, 106, 0.25)',
+                    borderRadius: '6px',
+                    padding: '10px',
+                    cursor: 'pointer',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={policyAccepted}
+                    onChange={e => setPolicyAccepted(e.target.checked)}
+                    style={{ marginTop: '2px', accentColor: '#C9A46A', cursor: 'pointer' }}
+                  />
+                  <span>
+                    I understand all handcrafted orders are{' '}
+                    <Link href="/refund-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline', fontWeight: 600 }}>
+                      100% Non-Refundable &amp; No Replacement
+                    </Link>
+                    , and I agree to the{' '}
+                    <Link href="/terms" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
+                      Terms
+                    </Link>{' '}
+                    &amp;{' '}
+                    <Link href="/privacy-policy" onClick={closeCart} style={{ color: '#C9A46A', textDecoration: 'underline' }}>
+                      Privacy Policy
+                    </Link>.
+                  </span>
+                </label>
+
+                {razorpayEnabled && razorpayKeyId && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleRazorpayCheckout}
+                    style={{
+                      width: '100%',
+                      background: '#C9A46A',
+                      color: '#080705',
+                      border: 'none',
+                      padding: '14px 20px',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      letterSpacing: '0.1em',
+                      textTransform: 'uppercase',
+                      cursor: submitting ? 'wait' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      boxShadow: '0 4px 16px rgba(201, 164, 106, 0.25)',
+                    }}
+                  >
+                    <span>💳 Pay Online Now (₹{grandTotal}) &rarr;</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleFinalOrderSubmit}
+                  style={{
+                    width: '100%',
+                    background: '#25D366',
+                    color: '#080705',
+                    border: 'none',
+                    padding: '14px 20px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    cursor: submitting ? 'wait' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 16px rgba(37, 211, 102, 0.25)',
+                    transition: 'transform 0.2s ease'
+                  }}
+                >
+                  <span>💬 Place Order on WhatsApp (₹{grandTotal}) &rarr;</span>
+                </button>
+              </div>
             )}
 
             <div style={{ textAlign: 'center', fontSize: '10px', color: '#888', marginTop: '10px' }}>

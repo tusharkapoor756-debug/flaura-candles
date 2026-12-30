@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getProducts, saveProducts, Product } from '@/lib/data';
 import { supabaseAdmin } from '@/lib/supabase';
+import { isAdminAuthenticated } from '@/lib/adminAuth';
 
 export async function GET() {
   try {
@@ -43,6 +44,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const products = getProducts();
@@ -90,6 +96,7 @@ export async function POST(request: Request) {
     let sku = body.sku;
     if (!sku) {
       const prefixMap: Record<string, string> = {
+        'Gift Hampers': 'HAM',
         'Ceramic Candles': 'CER',
         'Jar Candles': 'JAR',
         'Wax Sculptures': 'SCU',
@@ -112,7 +119,7 @@ export async function POST(request: Request) {
       sku,
       name: body.name || 'Untitled Candle',
       slug: (body.name || 'candle').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      category: body.category || 'Jar-Candles',
+      category: body.category || 'Jar Candles',
       collection: body.collection || 'Luxury Jars',
       discount_tag: body.discount_tag || '',
       price: Number(body.price) || 499,
@@ -121,7 +128,10 @@ export async function POST(request: Request) {
       weight_grams: body.weight_grams || '200g',
       dimensions: body.dimensions || '8cm x 8cm',
       fragrance_notes: body.fragrance_notes || '',
+      personalization: body.personalization || '',
       primary_rel: body.primary_rel || 'Jar-Candles/placeholder.jpg',
+      has_primary: body.has_primary !== undefined ? body.has_primary : true,
+      gallery_rels: Array.isArray(body.gallery_rels) ? body.gallery_rels : [],
       in_stock: body.in_stock !== undefined ? body.in_stock : true
     };
 
@@ -163,6 +173,11 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

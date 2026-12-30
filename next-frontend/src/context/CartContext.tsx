@@ -11,6 +11,8 @@ export interface CartItem {
   original_price?: number;
   primary_rel: string;
   category: string;
+  packagingType?: string;
+  packagingFee?: number;
   quantity: number;
 }
 

@@ -184,6 +184,8 @@ export default function AnimatedHamperBox({
             ? `✨ ${sealName}`
             : swapSourceIdx !== null
             ? '👆 Tap another item to swap positions'
+            : /bag/i.test(displayBoxTitle)
+            ? `🛍️ ${displayBoxTitle}`
             : /8\s*[×x]\s*8\s*[×x]\s*3/i.test(displayBoxTitle)
             ? `🕯️ ${displayBoxTitle}`
             : `🕯️ ${displayBoxTitle} (8×8×3″)`}

@@ -49,6 +49,9 @@ export default function ProductDetailPage() {
   const [fragranceOptions, setFragranceOptions] = useState<string[]>(DEFAULT_FRAGRANCES);
   const [selectedFragrance, setSelectedFragrance] = useState<string>('Lavender');
   const [personalizationNote, setPersonalizationNote] = useState<string>('');
+  const [packagingChoice, setPackagingChoice] = useState<'standard' | 'upgraded'>('standard');
+  const [singleGiftPackagingFee, setSingleGiftPackagingFee] = useState<number>(49);
+  const [comboBoxExtraFee, setComboBoxExtraFee] = useState<number>(149);
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState<string>('');
@@ -64,14 +67,33 @@ export default function ProductDetailPage() {
           setFragranceOptions(cfg.fragrances);
           setSelectedFragrance(cfg.fragrances[0]);
         }
+        if (cfg && typeof cfg.singleGiftPackagingFee === 'number') {
+          setSingleGiftPackagingFee(cfg.singleGiftPackagingFee);
+        }
+        if (cfg && typeof cfg.comboBoxExtraFee === 'number') {
+          setComboBoxExtraFee(cfg.comboBoxExtraFee);
+        }
       })
       .catch(() => {});
   }, []);
 
   useEffect(() => {
-    fetch('/products.json')
-      .then(res => res.json())
-      .then((data: Product[]) => {
+    const loadProducts = async () => {
+      try {
+        let data: Product[] = [];
+        try {
+          const res = await fetch('/api/products', { cache: 'no-store' });
+          const apiData = await res.json();
+          if (Array.isArray(apiData) && apiData.length > 0) {
+            data = apiData;
+          }
+        } catch {
+          // fallback below
+        }
+        if (data.length === 0) {
+          const res = await fetch('/products.json');
+          data = await res.json();
+        }
         if (Array.isArray(data)) {
           const found = data.find(
             p =>
@@ -83,20 +105,22 @@ export default function ProductDetailPage() {
           if (found) {
             setProduct(found);
             setActiveImage(found.primary_rel);
-            // Related in same category
             const related = data
               .filter(p => p.category === found.category && p.id !== found.id)
               .slice(0, 4);
             setRelatedProducts(related);
           } else if (data.length > 0) {
-            // fallback to first if not matched
             setProduct(data[0]);
             setActiveImage(data[0].primary_rel);
           }
         }
-      })
-      .catch(err => console.error('Error fetching product:', err))
-      .finally(() => setLoading(false));
+      } catch (err) {
+        console.error('Error fetching product:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProducts();
   }, [slugParam]);
 
   const getProductImgSrc = (primary_rel?: string) => {
@@ -114,12 +138,21 @@ export default function ProductDetailPage() {
     }
   };
 
+  const isHamperCombo = (product?.category || '').toLowerCase().trim() === 'gift hampers';
+  const packagingFee = packagingChoice === 'upgraded'
+    ? (isHamperCombo ? comboBoxExtraFee : singleGiftPackagingFee)
+    : 0;
+  const packagingLabel = isHamperCombo
+    ? (packagingChoice === 'upgraded' ? `Keepsake Box (+₹${comboBoxExtraFee})` : 'Hamper Bag (Included)')
+    : (packagingChoice === 'upgraded' ? `Gift Packaging (+₹${singleGiftPackagingFee})` : 'Normal Packaging (Free)');
+  const unitPrice = (product?.price || 0) + packagingFee;
+
   const handleBuyNowWhatsApp = () => {
     if (!product) return;
     const noteLine = personalizationNote.trim()
       ? `%0A*Personalization:* ${encodeURIComponent(personalizationNote.trim())}`
       : '';
-    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order directly:%0A*Product:* ${encodeURIComponent(product.name)}%0A*Category:* ${encodeURIComponent(product.category)}%0A*Fragrance:* ${encodeURIComponent(selectedFragrance)}${noteLine}%0A*Quantity:* ${selectedQty}%0A*Total Amount:* ₹${product.price * selectedQty}%0A%0APlease confirm availability & dispatch schedule.`;
+    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order directly:%0A*Product:* ${encodeURIComponent(product.name)}%0A*Category:* ${encodeURIComponent(product.category)}%0A*Fragrance:* ${encodeURIComponent(selectedFragrance)}%0A*Packaging:* ${encodeURIComponent(packagingLabel)}${noteLine}%0A*Quantity:* ${selectedQty}%0A*Total Amount:* ₹${unitPrice * selectedQty}%0A%0APlease confirm availability & dispatch schedule.`;
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
   };
 
@@ -152,6 +185,31 @@ export default function ProductDetailPage() {
 
   return (
     <div style={{ background: '#080705', minHeight: '100vh', color: '#F5EBDD', paddingBottom: '90px' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: product.name,
+            description: product.description || 'Handcrafted pure soy wax botanical candle by FLAURA.',
+            sku: product.sku || product.id,
+            image: `https://flaura-candles.vercel.app${getProductImgSrc(product.primary_rel)}`,
+            brand: {
+              '@type': 'Brand',
+              name: 'FLAURA Scented Candles',
+            },
+            offers: {
+              '@type': 'Offer',
+              url: `https://flaura-candles.vercel.app/product/${product.slug || product.id}`,
+              priceCurrency: 'INR',
+              price: unitPrice,
+              availability: product.in_stock === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+              itemCondition: 'https://schema.org/NewCondition',
+            },
+          }),
+        }}
+      />
       {/* Breadcrumb Bar */}
       <div style={{ borderBottom: '1px solid rgba(201, 164, 106, 0.15)', background: '#120F0C', padding: '14px 0' }}>
         <div className="container" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: '#B8A896', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
@@ -289,11 +347,11 @@ export default function ProductDetailPage() {
             {/* Pricing Section */}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', marginBottom: '10px' }}>
               <span style={{ fontSize: '28px', fontWeight: 700, color: '#C9A46A' }}>
-                ₹{product.price}
+                ₹{unitPrice}
               </span>
               {product.original_price > product.price && (
                 <span style={{ fontSize: '16px', color: '#8A7A68', textDecoration: 'line-through' }}>
-                  ₹{product.original_price}
+                  ₹{product.original_price + packagingFee}
                 </span>
               )}
               <span style={{ fontSize: '11px', color: '#34D399', background: 'rgba(52, 211, 153, 0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
@@ -378,6 +436,79 @@ export default function ProductDetailPage() {
               />
             </div>
 
+            {/* PACKAGING SELECTOR (Single Item vs Gift Hamper Combo) */}
+            <div style={{ marginBottom: '20px' }}>
+              <label
+                style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginBottom: '8px' }}
+              >
+                {isHamperCombo ? 'CHOOSE HAMPER PRESENTATION' : 'CHOOSE PACKAGING'}
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setPackagingChoice('standard')}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '8px',
+                    border: packagingChoice === 'standard' ? '1.5px solid #C9A46A' : '1px solid rgba(201, 164, 106, 0.25)',
+                    background: packagingChoice === 'standard' ? 'rgba(201, 164, 106, 0.12)' : '#120F0C',
+                    color: '#F5EBDD',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: packagingChoice === 'standard' ? '#C9A46A' : '#F5EBDD' }}>
+                    {isHamperCombo ? '🛍️ Hamper Bag' : '📦 Normal Packaging'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#34D399', marginTop: '3px', fontWeight: 600 }}>
+                    {isHamperCombo ? 'Included' : 'Free'}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPackagingChoice('upgraded')}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '8px',
+                    border: packagingChoice === 'upgraded' ? '1.5px solid #C9A46A' : '1px solid rgba(201, 164, 106, 0.25)',
+                    background: packagingChoice === 'upgraded' ? 'rgba(201, 164, 106, 0.12)' : '#120F0C',
+                    color: '#F5EBDD',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: packagingChoice === 'upgraded' ? '#C9A46A' : '#F5EBDD' }}>
+                    {isHamperCombo ? '🎁 Keepsake Box' : '🎀 Gift Packaging'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#C9A46A', marginTop: '3px', fontWeight: 600 }}>
+                    +₹{isHamperCombo ? comboBoxExtraFee : singleGiftPackagingFee}
+                  </div>
+                </button>
+              </div>
+              {isHamperCombo && (
+                <Link
+                  href="/custom-hamper"
+                  style={{
+                    marginTop: '10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '11px',
+                    color: '#C9A46A',
+                    textDecoration: 'none',
+                    border: '1px dashed rgba(201, 164, 106, 0.45)',
+                    padding: '8px 14px',
+                    borderRadius: '6px',
+                    background: 'rgba(201, 164, 106, 0.06)',
+                    fontWeight: 600,
+                  }}
+                >
+                  ✨ Personalize Your Hamper (Build Custom Box &rarr;)
+                </Link>
+              )}
+            </div>
+
             {/* Quantity Stepper & Action Buttons */}
             <div style={{ display: 'flex', gap: '14px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>
               <div
@@ -413,15 +544,20 @@ export default function ProductDetailPage() {
                 type="button"
                 onClick={() => {
                   const noteSuffix = personalizationNote.trim() ? ` — ${personalizationNote.trim()}` : '';
+                  const pkgShort = isHamperCombo
+                    ? (packagingChoice === 'upgraded' ? 'Keepsake Box' : 'Hamper Bag')
+                    : (packagingChoice === 'upgraded' ? 'Gift Wrap' : 'Standard');
                   addToCart({
-                    id: `${product.id}-${selectedFragrance}`,
+                    id: `${product.id}-${selectedFragrance}-${packagingChoice}`,
                     sku: product.sku,
-                    name: `${product.name} (${selectedFragrance}${noteSuffix})`,
+                    name: `${product.name} (${selectedFragrance}${noteSuffix}) [${pkgShort}]`,
                     slug: product.slug,
-                    price: product.price,
-                    original_price: product.original_price,
+                    price: unitPrice,
+                    original_price: product.original_price + packagingFee,
                     primary_rel: product.primary_rel,
-                    category: product.category
+                    category: product.category,
+                    packagingType: packagingLabel,
+                    packagingFee,
                   }, selectedQty);
                   openCart();
                 }}

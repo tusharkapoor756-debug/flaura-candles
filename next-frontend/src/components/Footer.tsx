@@ -31,6 +31,7 @@ export default function Footer() {
           <ul className="space-y-2 text-xs text-[#F5EBDD]/70">
             <li><Link href="/" className="hover:text-[#C9A46A]">Home</Link></li>
             <li><Link href="/shop" className="hover:text-[#C9A46A]">Shop All Candles</Link></li>
+            <li><Link href="/custom-hamper" className="hover:text-[#C9A46A]">Gift Hampers</Link></li>
             <li><Link href="/about" className="hover:text-[#C9A46A]">Our Studio Story</Link></li>
             <li><Link href="/journal" className="hover:text-[#C9A46A]">Sanctuary Journal</Link></li>
             <li><Link href="/contact" className="hover:text-[#C9A46A]">Contact &amp; Support</Link></li>
@@ -39,8 +40,16 @@ export default function Footer() {
         </div>
 
         <div>
-          <h4 className="text-xs uppercase tracking-[0.2em] text-[#C9A46A] mb-4">Studio Concierge</h4>
-          <p className="text-xs text-[#F5EBDD]/70 mb-2">WhatsApp: +91 99992 17589</p>
+          <h4 className="text-xs uppercase tracking-[0.2em] text-[#C9A46A] mb-4">Policies &amp; Concierge</h4>
+          <ul className="space-y-1.5 text-xs text-[#F5EBDD]/70 mb-4">
+            <li><Link href="/privacy-policy" className="hover:text-[#C9A46A]">Privacy Policy (DPDP 2023)</Link></li>
+            <li><Link href="/refund-policy" className="hover:text-[#C9A46A]">100% Non-Refundable Policy</Link></li>
+            <li><Link href="/shipping-policy" className="hover:text-[#C9A46A]">Shipping Policy</Link></li>
+            <li><Link href="/terms" className="hover:text-[#C9A46A]">Terms &amp; Conditions</Link></li>
+            <li><Link href="/copyright" className="hover:text-[#C9A46A]">Copyright Notice</Link></li>
+          </ul>
+          <p className="text-xs text-[#F5EBDD]/70 mb-1">Delhi, Delhi, India</p>
+          <p className="text-xs text-[#F5EBDD]/70 mb-1">WhatsApp: +91 99992 17589</p>
           <p className="text-xs text-[#F5EBDD]/70 mb-4">Email: flaurascentedcandles@gmail.com</p>
           <a
             href="https://wa.me/919999217589"

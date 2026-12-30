@@ -43,6 +43,13 @@ interface SiteConfig {
   pinterestUrl?: string;
   youtubeUrl?: string;
   whatsapp: string;
+  singleGiftPackagingFee?: number;
+  comboBoxExtraFee?: number;
+  razorpayEnabled?: boolean;
+  razorpayKeyId?: string;
+  shiprocketEmail?: string;
+  shiprocketPickupLocation?: string;
+  shiprocketAutoPush?: boolean;
   fragrances?: string[];
   coupons?: {
     code: string;
@@ -55,14 +62,21 @@ interface SiteConfig {
 
 interface OrderRecord {
   id: string;
+  orderNumber?: string;
   customerName: string;
   phone: string;
   city: string;
+  address?: string;
+  pincode?: string;
   items: string;
   amount: number;
-  status: 'Delivered' | 'In Transit' | 'Crafting' | 'New Order';
+  status: 'Pending' | 'Confirmed' | 'Delivered' | 'In Transit' | 'Crafting' | 'Cancelled' | 'New Order';
   date: string;
-  paymentMethod: 'UPI / WhatsApp' | 'Cash on Delivery' | 'Card / NetBanking';
+  paymentMethod: string;
+  paymentStatus?: string;
+  shiprocketOrderId?: string;
+  shiprocketShipmentId?: string;
+  awbCode?: string;
 }
 
 interface WhatsAppInquiry {
@@ -110,6 +124,24 @@ interface HamperAdminConfig {
 }
 
 export default function AdminDashboard() {
+  // Admin Auth Gate State
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  // Update Password & Secrets State
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState<string | null>(null);
+  const [razorpayKeySecret, setRazorpayKeySecret] = useState('');
+  const [shiprocketPassword, setShiprocketPassword] = useState('');
+  const [hasRazorpaySecret, setHasRazorpaySecret] = useState(false);
+  const [hasShiprocketPassword, setHasShiprocketPassword] = useState(false);
+  const [pushingOrderId, setPushingOrderId] = useState<string | null>(null);
+
   const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'hampers' | 'reels' | 'orders' | 'whatsapp' | 'config' | 'invoice'>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
@@ -146,6 +178,13 @@ export default function AdminDashboard() {
     email: 'flaurascentedcandles@gmail.com',
     instagram: '@flaura_co',
     whatsapp: '919999217589',
+    singleGiftPackagingFee: 49,
+    comboBoxExtraFee: 149,
+    razorpayEnabled: false,
+    razorpayKeyId: '',
+    shiprocketEmail: '',
+    shiprocketPickupLocation: 'Primary',
+    shiprocketAutoPush: false,
     fragrances: ['Lavender', 'Cardamom', 'Vanilla', 'Sandalwood', 'Sweet Blossom', 'Ocean Bliss', 'Coffee', 'Clove', 'Jesmin', 'Orange', 'Rose', 'New fragrance'],
     coupons: []
   });
@@ -316,12 +355,189 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchOrders = async () => {
+    try {
+      const res = await fetch('/api/orders', { cache: 'no-store' });
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        const mapped: OrderRecord[] = data.map((o: {
+          id: string;
+          orderNumber?: string;
+          customerName?: string;
+          phone?: string;
+          city?: string;
+          address?: string;
+          pincode?: string;
+          items?: { name: string; quantity: number }[] | string;
+          total?: number;
+          status?: OrderRecord['status'];
+          createdAt?: string;
+          paymentMethod?: string;
+          paymentStatus?: string;
+          shiprocketOrderId?: string;
+          shiprocketShipmentId?: string;
+          awbCode?: string;
+        }) => ({
+          id: o.id,
+          orderNumber: o.orderNumber || o.id,
+          customerName: o.customerName || 'Customer',
+          phone: o.phone || '',
+          city: o.city || 'Delhi',
+          address: o.address || '',
+          pincode: o.pincode || '',
+          items: Array.isArray(o.items)
+            ? o.items.map(i => `${i.name} (x${i.quantity})`).join(', ')
+            : String(o.items || ''),
+          amount: Number(o.total) || 0,
+          status: o.status || 'Pending',
+          date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : 'Recent',
+          paymentMethod: o.paymentMethod || 'WhatsApp Concierge',
+          paymentStatus: o.paymentStatus,
+          shiprocketOrderId: o.shiprocketOrderId,
+          shiprocketShipmentId: o.shiprocketShipmentId,
+          awbCode: o.awbCode,
+        }));
+        setOrders(mapped);
+      }
+    } catch (err) {
+      console.error('Error fetching orders:', err);
+    }
+  };
+
+  const fetchSecretsStatus = async () => {
+    try {
+      const res = await fetch('/api/admin/secrets');
+      if (res.ok) {
+        const data = await res.json();
+        setHasRazorpaySecret(Boolean(data.hasRazorpaySecret));
+        setHasShiprocketPassword(Boolean(data.hasShiprocketPassword));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
+    fetch('/api/admin/auth')
+      .then(res => res.json())
+      .then(data => {
+        setIsAuthenticated(Boolean(data?.authenticated));
+      })
+      .catch(() => setIsAuthenticated(false))
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
     fetchProducts();
     fetchReels();
     fetchConfig();
     fetchHamperConfig();
-  }, []);
+    fetchOrders();
+    fetchSecretsStatus();
+  }, [isAuthenticated]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: loginPassword }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setIsAuthenticated(true);
+        setLoginPassword('');
+      } else {
+        setLoginError(data.error || 'Invalid password.');
+      }
+    } catch {
+      setLoginError('Network error during login.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/admin/auth', { method: 'DELETE' });
+    setIsAuthenticated(false);
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    if (newPassword !== confirmNewPassword) {
+      setPasswordStatus('❌ New passwords do not match.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/admin/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPasswordStatus('✅ Admin password updated successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+      } else {
+        setPasswordStatus(`❌ ${data.error || 'Failed to update password.'}`);
+      }
+    } catch {
+      setPasswordStatus('❌ Network error updating password.');
+    }
+  };
+
+  const handleOrderStatusChange = async (orderId: string, newStatus: OrderRecord['status']) => {
+    setOrders(prev => prev.map(o => (o.id === orderId ? { ...o, status: newStatus } : o)));
+    try {
+      await fetch('/api/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: orderId, status: newStatus }),
+      });
+    } catch (err) {
+      console.error('Failed to update order status:', err);
+    }
+  };
+
+  const handlePushToShiprocket = async (order: OrderRecord) => {
+    setPushingOrderId(order.id);
+    try {
+      const res = await fetch('/api/shiprocket/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setOrders(prev =>
+          prev.map(o =>
+            o.id === order.id
+              ? {
+                  ...o,
+                  shiprocketOrderId: data.shiprocketOrderId,
+                  shiprocketShipmentId: data.shiprocketShipmentId,
+                  awbCode: data.awbCode,
+                }
+              : o
+          )
+        );
+        alert(`🚀 Pushed to Shiprocket! Order ID: ${data.shiprocketOrderId || 'Created'}`);
+      } else {
+        alert(`Shiprocket Error: ${data.error || 'Could not push order.'}`);
+      }
+    } catch {
+      alert('Network error pushing to Shiprocket.');
+    } finally {
+      setPushingOrderId(null);
+    }
+  };
 
   const handleSaveHamperConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -532,8 +748,27 @@ export default function AdminDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config)
       });
+
+      if (razorpayKeySecret.trim() || shiprocketPassword.trim()) {
+        const secRes = await fetch('/api/admin/secrets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpayKeySecret: razorpayKeySecret.trim() || undefined,
+            shiprocketPassword: shiprocketPassword.trim() || undefined,
+          }),
+        });
+        if (secRes.ok) {
+          const secData = await secRes.json();
+          setHasRazorpaySecret(Boolean(secData.hasRazorpaySecret));
+          setHasShiprocketPassword(Boolean(secData.hasShiprocketPassword));
+          setRazorpayKeySecret('');
+          setShiprocketPassword('');
+        }
+      }
+
       if (res.ok) {
-        alert('✨ Store configuration and marquee updated live across website!');
+        alert('✨ Store configuration, packaging pricing & integrations updated live!');
       }
     } catch (err) {
       console.error(err);
@@ -583,6 +818,64 @@ export default function AdminDashboard() {
     if (primary_rel.startsWith('/uploads') || primary_rel.startsWith('http')) return primary_rel;
     return `/products/${primary_rel}`;
   };
+
+  if (!authChecked) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#080705', color: '#C9A46A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '28px', marginBottom: '8px' }}>🕯️</div>
+          <div style={{ fontSize: '12px', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Verifying Admin Session...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#080705', color: '#F5EBDD', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ width: '100%', maxWidth: '400px', background: '#120F0C', border: '1px solid rgba(201, 164, 106, 0.3)', borderRadius: '14px', padding: '32px', boxShadow: '0 24px 60px rgba(0,0,0,0.8)' }}>
+          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <img src="/assets/logo/header_brand_logo.png" alt="FLAURA" style={{ width: '56px', height: '56px', borderRadius: '50%', margin: '0 auto 12px', border: '1px solid #C9A46A' }} />
+            <h1 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '22px', color: '#F5EBDD', margin: 0 }}>
+              FLAURA Admin Portal
+            </h1>
+            <p style={{ fontSize: '12px', color: '#B8A896', marginTop: '6px' }}>
+              Delhi Studio Operations &bull; Enter your admin password
+            </p>
+          </div>
+          <form onSubmit={handleLogin}>
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C9A46A', marginBottom: '6px' }}>
+                Admin Password
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="Enter admin password"
+                value={loginPassword}
+                onChange={e => setLoginPassword(e.target.value)}
+                className="admin-input"
+                style={{ width: '100%' }}
+              />
+            </div>
+            {loginError && (
+              <div style={{ fontSize: '12px', color: '#F87171', marginBottom: '12px', textAlign: 'center' }}>
+                {loginError}
+              </div>
+            )}
+            <button type="submit" disabled={loggingIn} className="admin-btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+              {loggingIn ? 'Unlocking...' : '🔐 Unlock Studio Admin'}
+            </button>
+          </form>
+          <div style={{ textAlign: 'center', marginTop: '16px' }}>
+            <Link href="/" style={{ fontSize: '11px', color: '#B8A896', textDecoration: 'none' }}>
+              &larr; Return to Storefront
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`admin-viewport ${mobileMenuOpen ? 'mobile-menu-active' : ''}`}>
@@ -723,6 +1016,26 @@ export default function AdminDashboard() {
             <span className="admin-status-pulse"></span>
             <span>Atelier Online & Taking Orders</span>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              width: '100%',
+              marginTop: '12px',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#FCA5A5',
+              fontSize: '11px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+            }}
+          >
+            🚪 Lock / Logout Admin
+          </button>
           <div style={{ fontSize: '11px', color: 'rgba(245, 235, 221, 0.4)', marginTop: '12px', textAlign: 'center' }}>
             Auto WebP Compressor &bull; Instagram Reels Synced
           </div>
@@ -1344,7 +1657,7 @@ export default function AdminDashboard() {
                   <div key={order.id} className="admin-card-panel" style={{ padding: '14px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 700, fontSize: '13px' }}>
-                        {order.id}
+                        {order.orderNumber || order.id}
                       </span>
                       <span style={{ fontWeight: 700, color: '#F5EBDD', fontSize: '15px' }}>
                         ₹{order.amount}
@@ -1364,22 +1677,47 @@ export default function AdminDashboard() {
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '8px', borderTop: '1px solid rgba(201,164,106,0.1)' }}>
                       <span style={{ fontSize: '11px', color: 'rgba(245,235,221,0.5)' }}>
-                        💳 {order.paymentMethod}
+                        💳 {order.paymentMethod}{order.paymentStatus ? ` (${order.paymentStatus})` : ''}
                       </span>
-                      <select
-                        value={order.status}
-                        onChange={e => {
-                          const newStatus = e.target.value as OrderRecord['status'];
-                          setOrders(orders.map(o => (o.id === order.id ? { ...o, status: newStatus } : o)));
-                        }}
-                        className="admin-select"
-                        style={{ padding: '4px 8px', fontSize: '11px', width: 'auto' }}
-                      >
-                        <option value="New Order">New Order</option>
-                        <option value="Crafting">Crafting / Pouring</option>
-                        <option value="In Transit">In Transit</option>
-                        <option value="Delivered">Delivered</option>
-                      </select>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <select
+                          value={order.status}
+                          onChange={e => handleOrderStatusChange(order.id, e.target.value as OrderRecord['status'])}
+                          className="admin-select"
+                          style={{ padding: '4px 8px', fontSize: '11px', width: 'auto' }}
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="New Order">New Order</option>
+                          <option value="Crafting">Crafting / Pouring</option>
+                          <option value="In Transit">In Transit</option>
+                          <option value="Delivered">Delivered</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </select>
+                        {order.shiprocketOrderId ? (
+                          <span style={{ fontSize: '10px', color: '#34D399', background: 'rgba(52,211,153,0.1)', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(52,211,153,0.3)' }}>
+                            🚚 SR #{order.shiprocketOrderId}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={pushingOrderId === order.id}
+                            onClick={() => handlePushToShiprocket(order)}
+                            style={{
+                              background: 'rgba(201, 164, 106, 0.15)',
+                              border: '1px solid rgba(201, 164, 106, 0.45)',
+                              color: '#C9A46A',
+                              borderRadius: '4px',
+                              padding: '4px 8px',
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {pushingOrderId === order.id ? 'Pushing...' : '🚀 Push to Shiprocket'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1396,35 +1734,65 @@ export default function AdminDashboard() {
                       <th>Items Purchased</th>
                       <th>Payment Mode</th>
                       <th>Delivery Status</th>
+                      <th>Shiprocket</th>
                       <th style={{ textAlign: 'right' }}>Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     {orders.map(order => (
                       <tr key={order.id}>
-                        <td style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 700 }}>{order.id}</td>
+                        <td style={{ fontFamily: 'monospace', color: '#C9A46A', fontWeight: 700 }}>{order.orderNumber || order.id}</td>
                         <td>
                           <div style={{ fontWeight: 600, color: '#F5EBDD' }}>{order.customerName}</div>
                           <div style={{ fontSize: '10px', color: 'rgba(245,235,221,0.4)' }}>{order.phone}</div>
                         </td>
                         <td style={{ color: 'rgba(245,235,221,0.7)' }}>{order.city}</td>
                         <td style={{ color: 'rgba(245,235,221,0.85)', maxWidth: '240px' }}>{order.items}</td>
-                        <td style={{ fontSize: '11px', color: 'rgba(245,235,221,0.6)' }}>{order.paymentMethod}</td>
+                        <td style={{ fontSize: '11px', color: 'rgba(245,235,221,0.6)' }}>
+                          {order.paymentMethod}
+                          {order.paymentStatus ? <div style={{ fontSize: '10px', color: order.paymentStatus === 'Paid' ? '#34D399' : '#B8A896' }}>{order.paymentStatus}</div> : null}
+                        </td>
                         <td>
                           <select
                             value={order.status}
-                            onChange={e => {
-                              const newStatus = e.target.value as OrderRecord['status'];
-                              setOrders(orders.map(o => (o.id === order.id ? { ...o, status: newStatus } : o)));
-                            }}
+                            onChange={e => handleOrderStatusChange(order.id, e.target.value as OrderRecord['status'])}
                             className="admin-select"
                             style={{ padding: '4px 8px', fontSize: '11px', width: 'auto' }}
                           >
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
                             <option value="New Order">New Order</option>
                             <option value="Crafting">Crafting / Pouring</option>
                             <option value="In Transit">In Transit</option>
                             <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
                           </select>
+                        </td>
+                        <td>
+                          {order.shiprocketOrderId ? (
+                            <span style={{ fontSize: '10px', color: '#34D399', background: 'rgba(52,211,153,0.1)', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(52,211,153,0.3)', whiteSpace: 'nowrap' }}>
+                              🚚 #{order.shiprocketOrderId}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={pushingOrderId === order.id}
+                              onClick={() => handlePushToShiprocket(order)}
+                              style={{
+                                background: 'rgba(201, 164, 106, 0.15)',
+                                border: '1px solid rgba(201, 164, 106, 0.45)',
+                                color: '#C9A46A',
+                                borderRadius: '4px',
+                                padding: '5px 10px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {pushingOrderId === order.id ? 'Pushing...' : '🚀 Push to Shiprocket'}
+                            </button>
+                          )}
                         </td>
                         <td style={{ textAlign: 'right', fontWeight: 700, color: '#F5EBDD' }}>₹{order.amount}</td>
                       </tr>
@@ -2069,12 +2437,184 @@ export default function AdminDashboard() {
                     </div>
                   </div>
 
+                  {/* Packaging Pricing, Razorpay & Shiprocket Controls */}
+                  <div style={{ borderTop: '1px solid rgba(201, 164, 106, 0.15)', marginTop: '28px', paddingTop: '24px' }}>
+                    <h4 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C9A46A', marginBottom: '12px' }}>
+                      🎁 Packaging &amp; Gifting Pricing Controls
+                    </h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                      <div className="admin-input-group">
+                        <label className="admin-label">Single Item Gift Packaging Fee (₹)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={config.singleGiftPackagingFee ?? 49}
+                          onChange={e => setConfig({ ...config, singleGiftPackagingFee: Math.max(0, Number(e.target.value)) })}
+                          className="admin-input"
+                        />
+                        <span style={{ fontSize: '10px', color: '#888', display: 'block', marginTop: '4px' }}>
+                          Added when customer selects Gift Packaging on a single candle.
+                        </span>
+                      </div>
+                      <div className="admin-input-group">
+                        <label className="admin-label">Gift Hamper Keepsake Box Extra Fee (₹)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={config.comboBoxExtraFee ?? 149}
+                          onChange={e => setConfig({ ...config, comboBoxExtraFee: Math.max(0, Number(e.target.value)) })}
+                          className="admin-input"
+                        />
+                        <span style={{ fontSize: '10px', color: '#888', display: 'block', marginTop: '4px' }}>
+                          Added when customer upgrades a Gift Hamper combo from Hamper Bag to Keepsake Box.
+                        </span>
+                      </div>
+                    </div>
+
+                    <h4 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C9A46A', marginBottom: '12px' }}>
+                      💳 Razorpay Online Payments
+                    </h4>
+                    <div style={{ background: '#120F0C', border: '1px solid rgba(201,164,106,0.2)', borderRadius: '8px', padding: '16px', marginBottom: '24px' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#F5EBDD', marginBottom: '14px', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(config.razorpayEnabled)}
+                          onChange={e => setConfig({ ...config, razorpayEnabled: e.target.checked })}
+                          style={{ accentColor: '#C9A46A' }}
+                        />
+                        <span>Enable Razorpay Checkout Button in Cart Drawer</span>
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+                        <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                          <label className="admin-label">Razorpay Key ID (Public)</label>
+                          <input
+                            type="text"
+                            placeholder="rzp_live_... or rzp_test_..."
+                            value={config.razorpayKeyId || ''}
+                            onChange={e => setConfig({ ...config, razorpayKeyId: e.target.value })}
+                            className="admin-input"
+                          />
+                        </div>
+                        <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                          <label className="admin-label">
+                            Razorpay Key Secret {hasRazorpaySecret ? '(Saved ✓)' : '(Not Set)'}
+                          </label>
+                          <input
+                            type="password"
+                            placeholder={hasRazorpaySecret ? '•••••••• (leave blank to keep)' : 'Enter Razorpay Key Secret'}
+                            value={razorpayKeySecret}
+                            onChange={e => setRazorpayKeySecret(e.target.value)}
+                            className="admin-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <h4 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C9A46A', marginBottom: '12px' }}>
+                      🚚 Shiprocket Free-Plan Automation
+                    </h4>
+                    <div style={{ background: '#120F0C', border: '1px solid rgba(201,164,106,0.2)', borderRadius: '8px', padding: '16px', marginBottom: '20px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '12px' }}>
+                        <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                          <label className="admin-label">Shiprocket API Email</label>
+                          <input
+                            type="email"
+                            placeholder="api@yourdomain.com"
+                            value={config.shiprocketEmail || ''}
+                            onChange={e => setConfig({ ...config, shiprocketEmail: e.target.value })}
+                            className="admin-input"
+                          />
+                        </div>
+                        <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                          <label className="admin-label">
+                            Shiprocket API Password {hasShiprocketPassword ? '(Saved ✓)' : '(Not Set)'}
+                          </label>
+                          <input
+                            type="password"
+                            placeholder={hasShiprocketPassword ? '•••••••• (leave blank to keep)' : 'Enter Shiprocket API Password'}
+                            value={shiprocketPassword}
+                            onChange={e => setShiprocketPassword(e.target.value)}
+                            className="admin-input"
+                          />
+                        </div>
+                        <div className="admin-input-group" style={{ marginBottom: 0 }}>
+                          <label className="admin-label">Pickup Location Name</label>
+                          <input
+                            type="text"
+                            placeholder="Primary"
+                            value={config.shiprocketPickupLocation || 'Primary'}
+                            onChange={e => setConfig({ ...config, shiprocketPickupLocation: e.target.value })}
+                            className="admin-input"
+                          />
+                        </div>
+                      </div>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#F5EBDD', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(config.shiprocketAutoPush)}
+                          onChange={e => setConfig({ ...config, shiprocketAutoPush: e.target.checked })}
+                          style={{ accentColor: '#C9A46A' }}
+                        />
+                        <span>Auto-Push Paid Razorpay Orders to Shiprocket</span>
+                      </label>
+                    </div>
+                  </div>
+
                   <div style={{ marginTop: '24px' }}>
                     <button type="submit" className="admin-btn-primary">
                       ✨ Save & Broadcast Live to Website
                     </button>
                   </div>
                 </form>
+
+                {/* Update Admin Password Panel */}
+                <div style={{ borderTop: '1px solid rgba(201, 164, 106, 0.2)', marginTop: '32px', paddingTop: '24px' }}>
+                  <h4 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#C9A46A', marginBottom: '12px' }}>
+                    🔐 Update Admin Password
+                  </h4>
+                  <form onSubmit={handleUpdatePassword} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', alignItems: 'end' }}>
+                    <div>
+                      <label className="admin-label">Current Password</label>
+                      <input
+                        type="password"
+                        required
+                        value={currentPassword}
+                        onChange={e => setCurrentPassword(e.target.value)}
+                        className="admin-input"
+                      />
+                    </div>
+                    <div>
+                      <label className="admin-label">New Password (min 6 chars)</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={newPassword}
+                        onChange={e => setNewPassword(e.target.value)}
+                        className="admin-input"
+                      />
+                    </div>
+                    <div>
+                      <label className="admin-label">Confirm New Password</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={confirmNewPassword}
+                        onChange={e => setConfirmNewPassword(e.target.value)}
+                        className="admin-input"
+                      />
+                    </div>
+                    <button type="submit" className="admin-btn-primary" style={{ height: '40px' }}>
+                      Update Password
+                    </button>
+                  </form>
+                  {passwordStatus && (
+                    <div style={{ fontSize: '12px', marginTop: '10px', color: passwordStatus.startsWith('✅') ? '#34D399' : '#F87171' }}>
+                      {passwordStatus}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -2762,18 +3302,20 @@ export default function AdminDashboard() {
                 <div className="admin-input-group">
                   <label className="admin-label">Category</label>
                   <select
-                    value={editingProduct.category || 'Jar-Candles'}
+                    value={editingProduct.category || 'Jar Candles'}
                     onChange={e => setEditingProduct({ ...editingProduct, category: e.target.value })}
                     className="admin-select"
                   >
-                    <option value="Jar-Candles">Jar-Candles</option>
+                    <option value="Gift Hampers">Gift Hampers</option>
+                    <option value="Jar Candles">Jar Candles</option>
+                    <option value="Ceramic Candles">Ceramic Candles</option>
+                    <option value="Wax Sculptures">Wax Sculptures</option>
                     <option value="Bouquets">Bouquets</option>
-                    <option value="Floral-Candles">Floral-Candles</option>
-                    <option value="Wax-Sculptures">Wax-Sculptures</option>
-                    <option value="Tea-Lights">Tea-Lights</option>
-                    <option value="Urli-Candles">Urli-Candles</option>
-                    <option value="Ceramic-Candles">Ceramic-Candles</option>
-                    <option value="Cake-Candles">Cake-Candles</option>
+                    <option value="Cake Candles">Cake Candles</option>
+                    <option value="Urli Candles">Urli Candles</option>
+                    <option value="Tea Lights">Tea Lights</option>
+                    <option value="Wax Sachets">Wax Sachets</option>
+                    <option value="Pillar Candles">Pillar Candles</option>
                   </select>
                 </div>
                 <div className="admin-input-group">

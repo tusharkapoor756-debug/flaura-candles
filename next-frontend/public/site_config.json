@@ -22,5 +22,12 @@
   "instagramUrl": "https://instagram.com/flaura_co",
   "pinterestUrl": "",
   "youtubeUrl": "",
-  "whatsapp": "919999217589"
+  "whatsapp": "919999217589",
+  "singleGiftPackagingFee": 49,
+  "comboBoxExtraFee": 149,
+  "razorpayEnabled": false,
+  "razorpayKeyId": "",
+  "shiprocketEmail": "",
+  "shiprocketPickupLocation": "Primary",
+  "shiprocketAutoPush": false
 }

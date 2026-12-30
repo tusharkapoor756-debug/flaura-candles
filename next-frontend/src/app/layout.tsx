@@ -11,9 +11,14 @@ export const metadata: Metadata = {
   description: "A little luxury in every glow. Pure soy wax handcrafted botanical candles, sculptural candles, and bespoke luxury gifting hampers.",
   metadataBase: new URL("https://flaura-candles.vercel.app"),
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/favicon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-96.png", sizes: "96x96", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/icon-192.png",
   },
   openGraph: {
     title: "FLAURA | Handcrafted Luxury Botanical Wax Sanctuary",
@@ -52,6 +57,42 @@ export default function RootLayout({
         <link
           href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400&family=Jost:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                name: "FLAURA Scented Candles",
+                alternateName: "FLAURA",
+                url: "https://flaura-candles.vercel.app",
+                logo: "https://flaura-candles.vercel.app/assets/logo/flaura_logo.png",
+                image: "https://flaura-candles.vercel.app/og-image.jpg",
+                email: "flaurascentedcandles@gmail.com",
+                telephone: "+91-99992-17589",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Delhi",
+                  addressRegion: "Delhi",
+                  addressCountry: "IN",
+                },
+                sameAs: ["https://instagram.com/flaura_co"],
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "FLAURA Scented Candles",
+                url: "https://flaura-candles.vercel.app",
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: "https://flaura-candles.vercel.app/shop?q={search_term_string}",
+                  "query-input": "required name=search_term_string",
+                },
+              },
+            ]),
+          }}
         />
       </head>
       <body>

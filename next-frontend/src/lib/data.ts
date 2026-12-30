@@ -28,6 +28,8 @@ export interface OrderItem {
   name: string;
   price: number;
   quantity: number;
+  packagingType?: string;
+  packagingFee?: number;
 }
 
 export interface CustomerOrder {
@@ -44,6 +46,13 @@ export interface CustomerOrder {
   total: number;
   status: 'Pending' | 'Confirmed' | 'Crafting' | 'In Transit' | 'Delivered' | 'Cancelled';
   paymentMethod: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  paymentStatus?: string;
+  shiprocketOrderId?: string;
+  shiprocketShipmentId?: string;
+  awbCode?: string;
+  courierName?: string;
   createdAt: string;
 }
 
@@ -67,6 +76,21 @@ export interface SiteConfig {
   pinterestUrl?: string;
   youtubeUrl?: string;
   whatsapp: string;
+  singleGiftPackagingFee?: number;
+  comboBoxExtraFee?: number;
+  razorpayEnabled?: boolean;
+  razorpayKeyId?: string;
+  shiprocketEmail?: string;
+  shiprocketPickupLocation?: string;
+  shiprocketAutoPush?: boolean;
+  fragrances?: string[];
+  coupons?: {
+    code: string;
+    type: 'percent' | 'flat';
+    value: number;
+    minOrder: number;
+    active: boolean;
+  }[];
 }
 
 export interface ReelItem {

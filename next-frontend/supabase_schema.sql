@@ -41,6 +41,13 @@ CREATE TABLE IF NOT EXISTS orders (
     total NUMERIC NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'Pending',
     payment_method TEXT DEFAULT 'WhatsApp Concierge & UPI',
+    razorpay_order_id TEXT,
+    razorpay_payment_id TEXT,
+    payment_status TEXT DEFAULT 'Pending',
+    shiprocket_order_id TEXT,
+    shiprocket_shipment_id TEXT,
+    awb_code TEXT,
+    courier_name TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -115,3 +122,22 @@ CREATE POLICY "Admin All Orders" ON orders FOR ALL TO service_role USING (true) 
 CREATE POLICY "Admin All SiteConfig" ON site_config FOR ALL TO service_role USING (true) WITH CHECK (true);
 CREATE POLICY "Admin All Reels" ON reels FOR ALL TO service_role USING (true) WITH CHECK (true);
 CREATE POLICY "Admin All HamperConfig" ON hamper_config FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- 6. PRIVATE CONFIG TABLE (Admin Auth, Razorpay Secret, Shiprocket Password — NEVER public)
+CREATE TABLE IF NOT EXISTS private_config (
+    id TEXT PRIMARY KEY,
+    value JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE private_config ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Admin Only PrivateConfig" ON private_config FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- Safe idempotent column additions for existing orders table
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'Pending';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shiprocket_order_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shiprocket_shipment_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS awb_code TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_name TEXT;
