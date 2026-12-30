@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 function extractShortcode(rawUrl: string): string | null {
   try {
@@ -41,6 +42,15 @@ function extractMp4FromHtml(html: string): string | null {
 }
 
 export async function GET(req: NextRequest) {
+  const clientIp = getClientIp(req);
+  const limit = await checkRateLimit(`ig_video:${clientIp}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { videoUrl: null, error: 'Too many requests. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
+
   const url = req.nextUrl.searchParams.get('url');
   if (!url) {
     return NextResponse.json({ videoUrl: null, error: 'Missing url parameter' }, { status: 400 });

@@ -78,15 +78,6 @@ export async function getServerSiteConfig(): Promise<SiteConfig> {
               extra.razorpayEnabled ?? localFallback.razorpayEnabled ?? false
             ),
             razorpayKeyId: String(extra.razorpayKeyId ?? localFallback.razorpayKeyId ?? ''),
-            shiprocketEmail: String(
-              extra.shiprocketEmail ?? localFallback.shiprocketEmail ?? ''
-            ),
-            shiprocketPickupLocation: String(
-              extra.shiprocketPickupLocation ?? localFallback.shiprocketPickupLocation ?? 'Primary'
-            ),
-            shiprocketAutoPush: Boolean(
-              extra.shiprocketAutoPush ?? localFallback.shiprocketAutoPush ?? false
-            ),
             fragrances,
             coupons,
           };

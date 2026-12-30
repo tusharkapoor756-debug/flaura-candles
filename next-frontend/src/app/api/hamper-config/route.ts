@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import fs from 'fs';
 import path from 'path';
 import { supabaseAdmin } from '@/lib/supabase';
@@ -117,11 +118,31 @@ export async function POST(request: Request) {
       ? Math.max(1, Math.floor(rawDiscountMinItems))
       : 4;
 
+    const rawBoxes = Array.isArray(body.boxes) ? body.boxes : [];
+    const normalizedBoxes: BoxConfigItem[] = [];
+    for (const rawBox of rawBoxes) {
+      if (!rawBox || typeof rawBox !== 'object' || Array.isArray(rawBox)) {
+        return NextResponse.json(
+          { success: false, error: 'Each hamper box must be a valid object.' },
+          { status: 400 }
+        );
+      }
+      const box = rawBox as BoxConfigItem;
+      const price = Number(box.price ?? 0);
+      if (!Number.isFinite(price) || price < 0) {
+        return NextResponse.json(
+          { success: false, error: 'Box price must be a non-negative number (>= 0).' },
+          { status: 400 }
+        );
+      }
+      normalizedBoxes.push({ ...box, price });
+    }
+
     const normalizedConfig = {
       maxItems,
       discountPercent,
       discountMinItems,
-      boxes: Array.isArray(body.boxes) ? body.boxes : [],
+      boxes: normalizedBoxes,
       seals: Array.isArray(body.seals) ? body.seals : [],
     };
 
@@ -141,6 +162,10 @@ export async function POST(request: Request) {
 
     if (dbError) {
       console.error('Supabase hamper config sync error:', dbError);
+      return NextResponse.json(
+        { success: false, error: dbError.message },
+        { status: 500 }
+      );
     }
 
     try {
@@ -149,14 +174,9 @@ export async function POST(request: Request) {
       console.warn('Local file write skipped:', fsErr);
     }
 
-    if (dbError && process.env.VERCEL) {
-      return NextResponse.json(
-        { success: false, error: dbError.message },
-        { status: 500 }
-      );
-    }
-
     invalidateHamperConfigCache();
+    revalidatePath('/');
+    revalidatePath('/custom-hamper');
     return NextResponse.json({ success: true, config: normalizedConfig });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';

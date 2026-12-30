@@ -26,8 +26,5 @@
   "singleGiftPackagingFee": 49,
   "comboBoxExtraFee": 149,
   "razorpayEnabled": false,
-  "razorpayKeyId": "",
-  "shiprocketEmail": "",
-  "shiprocketPickupLocation": "Primary",
-  "shiprocketAutoPush": false
+  "razorpayKeyId": ""
 }

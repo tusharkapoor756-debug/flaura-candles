@@ -117,7 +117,7 @@ DROP POLICY IF EXISTS "Public Insert Orders" ON orders;
 DROP POLICY IF EXISTS "Public Read Orders" ON orders;
 
 CREATE POLICY "Public Read Products" ON products FOR SELECT USING (true);
-CREATE POLICY "Public Read SiteConfig" ON site_config FOR SELECT USING (true);
+CREATE POLICY "Public Read SiteConfig" ON site_config FOR SELECT USING (id IN ('current', 'fragrances'));
 CREATE POLICY "Public Read Reels" ON reels FOR SELECT USING (true);
 CREATE POLICY "Public Read HamperConfig" ON hamper_config FOR SELECT USING (true);
 

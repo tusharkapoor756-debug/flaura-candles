@@ -61,7 +61,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const clientIp = getClientIp(request);
-  const limit = checkRateLimit(`orders_post:${clientIp}`, 20, 60_000);
+  const limit = await checkRateLimit(`orders_post:${clientIp}`, 20, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Too many order requests. Please wait a moment.' },
@@ -109,40 +109,36 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
 
+    // Persist to Supabase first
+    const { error: insertErr } = await supabaseAdmin.from('orders').insert({
+      id: newOrder.id,
+      order_number: newOrder.orderNumber,
+      customer_name: newOrder.customerName,
+      phone: newOrder.phone,
+      address: newOrder.address,
+      city: newOrder.city,
+      pincode: newOrder.pincode,
+      items: newOrder.items,
+      subtotal: newOrder.subtotal,
+      shipping: newOrder.shipping,
+      total: newOrder.total,
+      status: newOrder.status,
+      payment_method: newOrder.paymentMethod,
+      payment_status: 'Pending',
+      created_at: newOrder.createdAt,
+    });
+
+    if (insertErr) {
+      console.error('Supabase order insert error:', insertErr);
+      return NextResponse.json(
+        { success: false, error: 'Failed to save order to database.' },
+        { status: 500 }
+      );
+    }
+
     const orders = getOrders();
     orders.unshift(newOrder);
     saveOrders(orders);
-
-    // Sync to Supabase
-    try {
-      const baseRow = {
-        id: newOrder.id,
-        order_number: newOrder.orderNumber,
-        customer_name: newOrder.customerName,
-        phone: newOrder.phone,
-        address: newOrder.address,
-        city: newOrder.city,
-        pincode: newOrder.pincode,
-        items: newOrder.items,
-        subtotal: newOrder.subtotal,
-        shipping: newOrder.shipping,
-        total: newOrder.total,
-        status: newOrder.status,
-        payment_method: newOrder.paymentMethod,
-        created_at: newOrder.createdAt,
-      };
-
-      const { error } = await supabaseAdmin.from('orders').insert({
-        ...baseRow,
-        payment_status: 'Pending',
-      });
-
-      if (error) {
-        await supabaseAdmin.from('orders').insert(baseRow);
-      }
-    } catch (dbErr) {
-      console.error('Supabase order insert error:', dbErr);
-    }
 
     return NextResponse.json({ success: true, order: newOrder });
   } catch (err: unknown) {
@@ -190,17 +186,6 @@ export async function PATCH(request: Request) {
     if (body.awbCode !== undefined) allowedPatch.awbCode = String(body.awbCode);
     if (body.courierName !== undefined) allowedPatch.courierName = String(body.courierName);
 
-    const orders = getOrders();
-    const idx = orders.findIndex(
-      (o) => (id && o.id === id) || (orderNumber && o.orderNumber === orderNumber)
-    );
-    let updatedOrder: CustomerOrder | null = null;
-    if (idx !== -1) {
-      orders[idx] = { ...orders[idx], ...allowedPatch };
-      updatedOrder = orders[idx];
-      saveOrders(orders);
-    }
-
     const updatePayload: Record<string, unknown> = {};
     if (allowedPatch.status !== undefined) updatePayload.status = allowedPatch.status;
     if (allowedPatch.paymentStatus !== undefined) updatePayload.payment_status = allowedPatch.paymentStatus;
@@ -211,12 +196,27 @@ export async function PATCH(request: Request) {
 
     if (Object.keys(updatePayload).length > 0) {
       const query = supabaseAdmin.from('orders').update(updatePayload);
-      const { error } = id ? await query.eq('id', id) : await query.eq('order_number', orderNumber!);
-      if (error && allowedPatch.status !== undefined) {
-        const fallbackQuery = supabaseAdmin.from('orders').update({ status: allowedPatch.status });
-        if (id) await fallbackQuery.eq('id', id);
-        else await fallbackQuery.eq('order_number', orderNumber!);
+      const { error: updateErr } = id
+        ? await query.eq('id', id)
+        : await query.eq('order_number', orderNumber!);
+      if (updateErr) {
+        console.error('Supabase order update error:', updateErr);
+        return NextResponse.json(
+          { success: false, error: updateErr.message || 'Failed to update order.' },
+          { status: 500 }
+        );
       }
+    }
+
+    const orders = getOrders();
+    const idx = orders.findIndex(
+      (o) => (id && o.id === id) || (orderNumber && o.orderNumber === orderNumber)
+    );
+    let updatedOrder: CustomerOrder | null = null;
+    if (idx !== -1) {
+      orders[idx] = { ...orders[idx], ...allowedPatch };
+      updatedOrder = orders[idx];
+      saveOrders(orders);
     }
 
     return NextResponse.json({ success: true, order: updatedOrder || allowedPatch });

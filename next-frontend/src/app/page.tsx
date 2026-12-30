@@ -48,57 +48,87 @@ export default async function HomePage() {
     const config = await getServerSiteConfig();
 
     if (config.heroTagline) {
+      const safeTagline = escapeHtml(config.heroTagline);
       htmlContent = htmlContent.replace(
         /A little luxury in every glow\./g,
-        escapeHtml(config.heroTagline)
+        () => safeTagline
       );
     }
     if (config.heroSubtitle) {
+      const safeSubtitle = escapeHtml(config.heroSubtitle);
       htmlContent = htmlContent.replace(
         /Handcrafted scented candles to bring warmth, luxury and fragrance to your space\./g,
-        escapeHtml(config.heroSubtitle)
+        () => safeSubtitle
       );
     }
     if (config.heroImage) {
+      const safeHeroImg = sanitizeUrl(
+        config.heroImage,
+        '/assets/reference_crops/hero_candle_full_scene.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/hero_candle_full_scene.webp',
-        sanitizeUrl(config.heroImage, '/assets/reference_crops/hero_candle_full_scene.webp')
+        () => safeHeroImg
       );
     }
     if (config.storyImage) {
+      const safeStoryImg = sanitizeUrl(
+        config.storyImage,
+        '/assets/reference_crops/story_candle_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/story_candle_hd.webp',
-        sanitizeUrl(config.storyImage, '/assets/reference_crops/story_candle_hd.webp')
+        () => safeStoryImg
       );
     }
     if (config.giftingImage) {
+      const safeGiftingImg = sanitizeUrl(
+        config.giftingImage,
+        '/assets/reference_crops/gifting_boxes_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/gifting_boxes_hd.webp',
-        sanitizeUrl(config.giftingImage, '/assets/reference_crops/gifting_boxes_hd.webp')
+        () => safeGiftingImg
       );
     }
     if (config.colFloralImage) {
+      const safeFloralImg = sanitizeUrl(
+        config.colFloralImage,
+        '/assets/reference_crops/ref_col_floral_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/ref_col_floral_hd.webp',
-        sanitizeUrl(config.colFloralImage, '/assets/reference_crops/ref_col_floral_hd.webp')
+        () => safeFloralImg
       );
     }
     if (config.colJarImage) {
+      const safeJarImg = sanitizeUrl(
+        config.colJarImage,
+        '/assets/reference_crops/ref_col_jar_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/ref_col_jar_hd.webp',
-        sanitizeUrl(config.colJarImage, '/assets/reference_crops/ref_col_jar_hd.webp')
+        () => safeJarImg
       );
     }
     if (config.colSculptImage) {
+      const safeSculptImg = sanitizeUrl(
+        config.colSculptImage,
+        '/assets/reference_crops/ref_col_sculpt_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/ref_col_sculpt_hd.webp',
-        sanitizeUrl(config.colSculptImage, '/assets/reference_crops/ref_col_sculpt_hd.webp')
+        () => safeSculptImg
       );
     }
     if (config.colHamperImage) {
+      const safeHamperImg = sanitizeUrl(
+        config.colHamperImage,
+        '/assets/reference_crops/ref_col_hamper_hd.webp'
+      );
       htmlContent = htmlContent.replace(
         '/assets/reference_crops/ref_col_hamper_hd.webp',
-        sanitizeUrl(config.colHamperImage, '/assets/reference_crops/ref_col_hamper_hd.webp')
+        () => safeHamperImg
       );
     }
 
@@ -111,7 +141,7 @@ export default async function HomePage() {
     const safeInstaLink = sanitizeUrl(rawInstaLink, 'https://instagram.com/flaura_co');
     htmlContent = htmlContent.replace(
       'id="footer-social-instagram"',
-      `id="footer-social-instagram" href="${safeInstaLink}"`
+      () => `id="footer-social-instagram" href="${safeInstaLink}"`
     );
 
     if (config.pinterestUrl && config.pinterestUrl.trim()) {
@@ -119,7 +149,7 @@ export default async function HomePage() {
       if (safePinterest) {
         htmlContent = htmlContent.replace(
           'id="footer-social-pinterest" style="display: none;"',
-          `id="footer-social-pinterest" href="${safePinterest}"`
+          () => `id="footer-social-pinterest" href="${safePinterest}"`
         );
       }
     }
@@ -128,7 +158,7 @@ export default async function HomePage() {
       if (safeYoutube) {
         htmlContent = htmlContent.replace(
           'id="footer-social-youtube" style="display: none;"',
-          `id="footer-social-youtube" href="${safeYoutube}"`
+          () => `id="footer-social-youtube" href="${safeYoutube}"`
         );
       }
     }
@@ -137,7 +167,7 @@ export default async function HomePage() {
       if (safeWa) {
         htmlContent = htmlContent.replace(
           'https://wa.me/919999217589',
-          `https://wa.me/${safeWa}`
+          () => `https://wa.me/${safeWa}`
         );
       }
     }

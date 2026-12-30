@@ -270,7 +270,7 @@ export async function calculateOrderPricing(
         if (!prod || prod.in_stock === false) {
           return { ok: false, error: `Hamper item "${hid}" is unavailable.` };
         }
-        hamperItemsSum += Number(prod.price);
+        hamperItemsSum += Math.max(0, Number(prod.price) || 0);
       }
 
       const rawPct = Number(hamperConfig.discountPercent ?? 10);
@@ -282,13 +282,23 @@ export async function calculateOrderPricing(
           ? Math.round((hamperItemsSum * discountPct) / 100)
           : 0;
 
-      const unitPrice = Math.max(0, hamperItemsSum + Number(box.price || 0) - hamperDiscount);
+      const boxPrice = Math.max(0, Number(box.price) || 0);
+      const unitPrice = Math.max(0, hamperItemsSum + boxPrice - hamperDiscount);
       subtotal += unitPrice * qty;
 
+      // Reconstruct name & packagingType server-side from hamper config
+      const safeSealMatch =
+        typeof item.name === 'string'
+          ? item.name.match(/\[Seal:\s*([^\]<>"]{1,40})\]/)
+          : null;
+      const sealSuffix = safeSealMatch?.[1]
+        ? ` [Seal: ${safeSealMatch[1].replace(/[<>"']/g, '').trim()}]`
+        : '';
+
       pricedItems.push({
-        id: String(item.id || `hamper-${Date.now()}`),
+        id: String(item.id || `hamper-${Date.now()}`).slice(0, 120),
         sku: 'FL-HAMP-CUSTOM',
-        name: String(item.name || `Bespoke Hamper: ${box.title} (${hamperIds.length} Items)`).slice(0, 200),
+        name: `Bespoke Hamper: ${box.title} (${hamperIds.length} Items)${sealSuffix}`.slice(0, 200),
         slug: 'custom-hamper',
         price: unitPrice,
         quantity: qty,
@@ -314,19 +324,37 @@ export async function calculateOrderPricing(
 
     const isHamperCombo = product.category.toLowerCase().trim() === 'gift hampers';
     const packagingFee = isUpgraded ? (isHamperCombo ? comboBoxFee : singleGiftFee) : 0;
-    const unitPrice = Number(product.price) + packagingFee;
+    const basePrice = Math.max(0, Number(product.price) || 0);
+    const unitPrice = basePrice + packagingFee;
 
     subtotal += unitPrice * qty;
 
+    // Reconstruct name and packagingType server-side, preserving safe fragrance/personalization note
+    const noteMatch =
+      typeof item.name === 'string' ? item.name.match(/\(([^()<>"]{1,60})\)\s*$/) : null;
+    const safeVariantNote = noteMatch?.[1]
+      ? noteMatch[1].replace(/[<>"']/g, '').trim()
+      : '';
+    const reconstructedName = safeVariantNote
+      ? `${product.name} (${safeVariantNote})`
+      : product.name;
+    const reconstructedPackagingType = isUpgraded
+      ? isHamperCombo
+        ? 'Signature Navy Keepsake Box'
+        : 'Luxury Gift Packaging'
+      : isHamperCombo
+        ? 'Signature Flaura Hamper Bag'
+        : 'Standard Packaging';
+
     pricedItems.push({
-      id: String(item.id || product.id),
+      id: String(item.id || product.id).slice(0, 120),
       productId: product.id,
       sku: product.sku || 'FL-CAN-001',
-      name: String(item.name || product.name).slice(0, 200),
+      name: reconstructedName.slice(0, 200),
       slug: product.slug,
       price: unitPrice,
       quantity: qty,
-      packagingType: item.packagingType ? String(item.packagingType).slice(0, 80) : undefined,
+      packagingType: reconstructedPackagingType,
       packagingChoice: isUpgraded ? 'upgraded' : 'standard',
       packagingFee,
     });

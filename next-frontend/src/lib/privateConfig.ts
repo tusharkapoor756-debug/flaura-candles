@@ -7,14 +7,25 @@ const PRIVATE_FILE_PATH = path.join(process.cwd(), '.flaura_private.json');
 export interface AdminAuthRecord {
   salt: string;
   hash: string;
+  tokenVersion?: number;
+  tokensInvalidBefore?: number;
   updatedAt?: string;
 }
 
 export interface IntegrationSecrets {
   razorpayKeySecret?: string;
+  razorpayWebhookSecret?: string;
   shiprocketPassword?: string;
+  shiprocketEmail?: string;
+  shiprocketPickupLocation?: string;
+  shiprocketAutoPush?: boolean;
   updatedAt?: string;
 }
+
+export type PrivateRecordResult<T> =
+  | { status: 'found'; value: T }
+  | { status: 'not_found' }
+  | { status: 'error'; error: string };
 
 interface LocalPrivateStore {
   admin_auth?: AdminAuthRecord;
@@ -47,7 +58,9 @@ function writeLocalStore(store: LocalPrivateStore): { ok: boolean; error?: strin
   }
 }
 
-export async function getPrivateRecord<T>(id: 'admin_auth' | 'integrations'): Promise<T | null> {
+export async function getPrivateRecordStatus<T>(
+  id: 'admin_auth' | 'integrations'
+): Promise<PrivateRecordResult<T>> {
   try {
     const { data, error } = await supabaseAdmin
       .from('private_config')
@@ -55,20 +68,42 @@ export async function getPrivateRecord<T>(id: 'admin_auth' | 'integrations'): Pr
       .eq('id', id)
       .single();
 
-    if (error) {
-      // PGRST116 = no rows found, which is normal before initial setup
-      if (error.code !== 'PGRST116') {
-        console.warn(`Supabase private_config read (${id}) error:`, error.message);
-      }
-    } else if (data && data.value) {
-      return data.value as T;
+    if (!error && data && data.value) {
+      return { status: 'found', value: data.value as T };
     }
-  } catch (err) {
-    console.warn(`Supabase private_config read (${id}) exception:`, err);
-  }
 
-  const local = readLocalStore();
-  return (local[id] as T) || null;
+    if (error) {
+      if (error.code === 'PGRST116') {
+        if (!process.env.VERCEL) {
+          const local = readLocalStore();
+          if (local[id]) {
+            return { status: 'found', value: local[id] as T };
+          }
+        }
+        return { status: 'not_found' };
+      }
+
+      console.warn(`Supabase private_config read (${id}) error:`, error.message);
+      return { status: 'error', error: error.message };
+    }
+
+    if (!process.env.VERCEL) {
+      const local = readLocalStore();
+      if (local[id]) {
+        return { status: 'found', value: local[id] as T };
+      }
+    }
+    return { status: 'not_found' };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Supabase read exception';
+    console.warn(`Supabase private_config read (${id}) exception:`, msg);
+    return { status: 'error', error: msg };
+  }
+}
+
+export async function getPrivateRecord<T>(id: 'admin_auth' | 'integrations'): Promise<T | null> {
+  const res = await getPrivateRecordStatus<T>(id);
+  return res.status === 'found' ? res.value : null;
 }
 
 export async function setPrivateRecord<T>(

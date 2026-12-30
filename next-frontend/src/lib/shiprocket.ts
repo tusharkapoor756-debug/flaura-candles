@@ -16,9 +16,18 @@ export async function pushOrderToShiprocket(order: CustomerOrder): Promise<Shipr
   const cfg = await getServerSiteConfig();
   const secrets = (await getPrivateRecord<IntegrationSecrets>('integrations')) || {};
 
-  const email = (cfg.shiprocketEmail || process.env.SHIPROCKET_EMAIL || '').trim();
+  const email = (
+    secrets.shiprocketEmail ||
+    cfg.shiprocketEmail ||
+    process.env.SHIPROCKET_EMAIL ||
+    ''
+  ).trim();
   const password = (secrets.shiprocketPassword || process.env.SHIPROCKET_PASSWORD || '').trim();
-  const pickupLocation = (cfg.shiprocketPickupLocation || 'Primary').trim();
+  const pickupLocation = (
+    secrets.shiprocketPickupLocation ||
+    cfg.shiprocketPickupLocation ||
+    'Primary'
+  ).trim();
 
   if (!email || !password) {
     return {

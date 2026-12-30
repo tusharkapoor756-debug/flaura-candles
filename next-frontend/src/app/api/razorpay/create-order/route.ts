@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   const clientIp = getClientIp(request);
-  const limit = checkRateLimit(`rzp_create:${clientIp}`, 20, 60_000);
+  const limit = await checkRateLimit(`rzp_create:${clientIp}`, 20, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { success: false, error: 'Too many payment attempts. Please wait a moment.' },
@@ -47,6 +47,24 @@ export async function POST(request: Request) {
       );
     }
 
+    const notes: Record<string, string> = {
+      brand: 'FLAURA Scented Candles',
+      city: String(body?.city || 'Delhi, India').trim().slice(0, 80),
+      orderNumber,
+    };
+    if (typeof body?.customerName === 'string' && body.customerName.trim()) {
+      notes.customerName = body.customerName.trim().slice(0, 120);
+    }
+    if (typeof body?.phone === 'string' && body.phone.trim()) {
+      notes.phone = body.phone.trim().slice(0, 30);
+    }
+    if (typeof body?.address === 'string' && body.address.trim()) {
+      notes.address = body.address.trim().slice(0, 240);
+    }
+    if (typeof body?.pincode === 'string' && body.pincode.trim()) {
+      notes.pincode = body.pincode.trim().slice(0, 12);
+    }
+
     const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
     const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
@@ -58,11 +76,7 @@ export async function POST(request: Request) {
         amount: Math.round(amount * 100), // paise
         currency: 'INR',
         receipt: orderNumber,
-        notes: {
-          brand: 'FLAURA Scented Candles',
-          city: 'Delhi, India',
-          orderNumber,
-        },
+        notes,
       }),
     });
 

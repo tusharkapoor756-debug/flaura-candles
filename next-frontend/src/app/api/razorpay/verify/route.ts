@@ -4,12 +4,22 @@ import { CustomerOrder, getOrders, saveOrders } from '@/lib/data';
 import { getServerSiteConfig } from '@/lib/configServer';
 import { calculateOrderPricing } from '@/lib/orderPricing';
 import { getPrivateRecord, IntegrationSecrets } from '@/lib/privateConfig';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { supabaseAdmin } from '@/lib/supabase';
 import { pushOrderToShiprocket } from '@/lib/shiprocket';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const limit = await checkRateLimit(`rzp_verify:${clientIp}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { success: false, error: 'Too many verification attempts. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await request.json();
     const {
@@ -62,31 +72,59 @@ export async function POST(request: Request) {
       );
     }
 
-    // Prevent replay of razorpay_payment_id
-    const localOrders = getOrders();
-    if (localOrders.some((o) => o.razorpayPaymentId === razorpay_payment_id)) {
-      return NextResponse.json(
-        { success: false, error: 'This payment has already been processed.' },
-        { status: 409 }
-      );
+    // Prevent replay of razorpay_payment_id (allow enriching webhook-created placeholder orders with empty items)
+    const hasExistingItems = (items: unknown): boolean => Array.isArray(items) && items.length > 0;
+
+    interface ExistingOrderRow {
+      id: string;
+      order_number?: string | null;
+      razorpay_order_id?: string | null;
+      items?: unknown;
+      shiprocket_order_id?: string | null;
+      shiprocket_shipment_id?: string | null;
+      awb_code?: string | null;
+      courier_name?: string | null;
+      created_at?: string | null;
     }
 
+    const localOrders = getOrders();
+    const existingLocalOrder = localOrders.find((o) => o.razorpayPaymentId === razorpay_payment_id);
+
+    let existingOrder: ExistingOrderRow | null = null;
     try {
-      const { data: existingOrder } = await supabaseAdmin
+      const { data } = await supabaseAdmin
         .from('orders')
-        .select('id')
+        .select(
+          'id, order_number, razorpay_order_id, items, shiprocket_order_id, shiprocket_shipment_id, awb_code, courier_name, created_at'
+        )
         .eq('razorpay_payment_id', razorpay_payment_id)
         .limit(1)
         .maybeSingle();
+      existingOrder = (data as ExistingOrderRow | null) ?? null;
+    } catch {
+      // Continue; DB unique index will also guard on insert
+    }
 
-      if (existingOrder) {
+    if (existingOrder) {
+      if (
+        existingOrder.razorpay_order_id !== razorpay_order_id ||
+        hasExistingItems(existingOrder.items)
+      ) {
         return NextResponse.json(
           { success: false, error: 'This payment has already been processed.' },
           { status: 409 }
         );
       }
-    } catch {
-      // Continue; DB unique index will also guard on insert
+    } else if (existingLocalOrder) {
+      if (
+        existingLocalOrder.razorpayOrderId !== razorpay_order_id ||
+        hasExistingItems(existingLocalOrder.items)
+      ) {
+        return NextResponse.json(
+          { success: false, error: 'This payment has already been processed.' },
+          { status: 409 }
+        );
+      }
     }
 
     // Server-side authoritative pricing calculation
@@ -121,7 +159,7 @@ export async function POST(request: Request) {
     const paymentValid =
       rzpPayment?.order_id === razorpay_order_id &&
       rzpPayment?.currency === 'INR' &&
-      (rzpPayment?.status === 'captured' || rzpPayment?.status === 'authorized') &&
+      rzpPayment?.status === 'captured' &&
       Number(rzpPayment?.amount) >= expectedPaise;
 
     if (!orderPaid || !paymentValid) {
@@ -148,9 +186,104 @@ export async function POST(request: Request) {
       ? rzpOrder.receipt
       : `FL-${crypto.randomInt(100000, 999999)}`;
 
+    const upsertLocalOrder = (orderToSave: CustomerOrder) => {
+      const idx = localOrders.findIndex(
+        (o) => o.id === orderToSave.id || o.razorpayPaymentId === razorpay_payment_id
+      );
+      if (idx !== -1) {
+        localOrders[idx] = orderToSave;
+      } else {
+        localOrders.unshift(orderToSave);
+      }
+      saveOrders(localOrders);
+    };
+
+    const enrichWebhookOrder = async (row: ExistingOrderRow) => {
+      const enrichedOrder: CustomerOrder = {
+        id: String(row.id),
+        orderNumber: String(row.order_number || receiptStr),
+        customerName,
+        phone,
+        address,
+        city,
+        pincode,
+        items: priced.data.items,
+        subtotal: priced.data.subtotal,
+        shipping: priced.data.shipping,
+        total: priced.data.total,
+        status: 'Confirmed',
+        paymentMethod: 'Razorpay',
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        paymentStatus: 'Paid',
+        shiprocketOrderId: row.shiprocket_order_id ? String(row.shiprocket_order_id) : undefined,
+        shiprocketShipmentId: row.shiprocket_shipment_id
+          ? String(row.shiprocket_shipment_id)
+          : undefined,
+        awbCode: row.awb_code ? String(row.awb_code) : undefined,
+        courierName: row.courier_name ? String(row.courier_name) : undefined,
+        createdAt: String(row.created_at || new Date().toISOString()),
+      };
+
+      const { data: updatedRow, error: updateErr } = await supabaseAdmin
+        .from('orders')
+        .update({
+          customer_name: enrichedOrder.customerName,
+          phone: enrichedOrder.phone,
+          address: enrichedOrder.address,
+          city: enrichedOrder.city,
+          pincode: enrichedOrder.pincode,
+          items: enrichedOrder.items,
+          subtotal: enrichedOrder.subtotal,
+          shipping: enrichedOrder.shipping,
+          total: enrichedOrder.total,
+          payment_method: enrichedOrder.paymentMethod,
+        })
+        .eq('id', enrichedOrder.id)
+        .eq('razorpay_payment_id', razorpay_payment_id)
+        .or('items.eq.[],items.is.null')
+        .select('id')
+        .maybeSingle();
+
+      if (updateErr) {
+        console.error('Supabase webhook order enrichment error:', updateErr);
+        return NextResponse.json(
+          { success: false, error: 'Failed to update verified order in database.' },
+          { status: 500 }
+        );
+      }
+
+      if (!updatedRow) {
+        return NextResponse.json(
+          { success: false, error: 'This payment has already been processed.' },
+          { status: 409 }
+        );
+      }
+
+      upsertLocalOrder(enrichedOrder);
+
+      const alreadyPushedToShiprocket = Boolean(
+        enrichedOrder.shiprocketOrderId || enrichedOrder.shiprocketShipmentId
+      );
+      let shiprocketResult = null;
+      if (!alreadyPushedToShiprocket && (secrets?.shiprocketAutoPush ?? cfg.shiprocketAutoPush)) {
+        shiprocketResult = await pushOrderToShiprocket(enrichedOrder);
+      }
+
+      return NextResponse.json({
+        success: true,
+        order: enrichedOrder,
+        shiprocket: shiprocketResult,
+      });
+    };
+
+    if (existingOrder) {
+      return await enrichWebhookOrder(existingOrder);
+    }
+
     const newOrder: CustomerOrder = {
-      id: `order-${crypto.randomUUID()}`,
-      orderNumber: receiptStr,
+      id: existingLocalOrder?.id || `order-${crypto.randomUUID()}`,
+      orderNumber: existingLocalOrder?.orderNumber || receiptStr,
       customerName,
       phone,
       address,
@@ -165,51 +298,66 @@ export async function POST(request: Request) {
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       paymentStatus: 'Paid',
-      createdAt: new Date().toISOString(),
+      createdAt: existingLocalOrder?.createdAt || new Date().toISOString(),
     };
 
-    try {
-      const baseRow = {
-        id: newOrder.id,
-        order_number: newOrder.orderNumber,
-        customer_name: newOrder.customerName,
-        phone: newOrder.phone,
-        address: newOrder.address,
-        city: newOrder.city,
-        pincode: newOrder.pincode,
-        items: newOrder.items,
-        subtotal: newOrder.subtotal,
-        shipping: newOrder.shipping,
-        total: newOrder.total,
-        status: newOrder.status,
-        payment_method: newOrder.paymentMethod,
-        created_at: newOrder.createdAt,
-      };
-      const { error } = await supabaseAdmin.from('orders').insert({
-        ...baseRow,
-        razorpay_order_id: newOrder.razorpayOrderId,
-        razorpay_payment_id: newOrder.razorpayPaymentId,
-        payment_status: 'Paid',
-      });
-      if (error) {
-        if (error.code === '23505') {
-          return NextResponse.json(
-            { success: false, error: 'This payment has already been processed.' },
-            { status: 409 }
-          );
+    const { error: dbErr } = await supabaseAdmin.from('orders').insert({
+      id: newOrder.id,
+      order_number: newOrder.orderNumber,
+      customer_name: newOrder.customerName,
+      phone: newOrder.phone,
+      address: newOrder.address,
+      city: newOrder.city,
+      pincode: newOrder.pincode,
+      items: newOrder.items,
+      subtotal: newOrder.subtotal,
+      shipping: newOrder.shipping,
+      total: newOrder.total,
+      status: newOrder.status,
+      payment_method: newOrder.paymentMethod,
+      razorpay_order_id: newOrder.razorpayOrderId,
+      razorpay_payment_id: newOrder.razorpayPaymentId,
+      payment_status: 'Paid',
+      created_at: newOrder.createdAt,
+    });
+
+    if (dbErr) {
+      if (dbErr.code === '23505') {
+        const { data: raceOrder } = await supabaseAdmin
+          .from('orders')
+          .select(
+            'id, order_number, razorpay_order_id, items, shiprocket_order_id, shiprocket_shipment_id, awb_code, courier_name, created_at'
+          )
+          .eq('razorpay_payment_id', razorpay_payment_id)
+          .limit(1)
+          .maybeSingle();
+
+        const typedRaceOrder = (raceOrder as ExistingOrderRow | null) ?? null;
+        if (
+          typedRaceOrder &&
+          typedRaceOrder.razorpay_order_id === razorpay_order_id &&
+          !hasExistingItems(typedRaceOrder.items)
+        ) {
+          return await enrichWebhookOrder(typedRaceOrder);
         }
-        await supabaseAdmin.from('orders').insert(baseRow);
+
+        return NextResponse.json(
+          { success: false, error: 'This payment has already been processed.' },
+          { status: 409 }
+        );
       }
-    } catch (dbErr) {
-      console.warn('Supabase paid order insert warning:', dbErr);
+      console.error('Supabase paid order insert error:', dbErr);
+      return NextResponse.json(
+        { success: false, error: 'Failed to record verified order in database.' },
+        { status: 500 }
+      );
     }
 
-    localOrders.unshift(newOrder);
-    saveOrders(localOrders);
+    upsertLocalOrder(newOrder);
 
-    // Optional auto-push to Shiprocket if enabled
+    // Optional auto-push to Shiprocket if enabled (only after DB insert succeeds)
     let shiprocketResult = null;
-    if (cfg.shiprocketAutoPush) {
+    if (secrets?.shiprocketAutoPush ?? cfg.shiprocketAutoPush) {
       shiprocketResult = await pushOrderToShiprocket(newOrder);
     }
 

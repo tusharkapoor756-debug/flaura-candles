@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getSiteConfig, saveSiteConfig } from '@/lib/data';
+import { revalidatePath } from 'next/cache';
+import { saveSiteConfig } from '@/lib/data';
 import { getServerSiteConfig, invalidateServerSiteConfigCache } from '@/lib/configServer';
+import { getPrivateRecord, IntegrationSecrets, setPrivateRecord } from '@/lib/privateConfig';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminAuthenticated } from '@/lib/adminAuth';
 import { isSameOriginRequest } from '@/lib/rateLimit';
@@ -49,16 +51,53 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    // Strip any accidental secret fields so they never land in public site_config
+    // Strip any accidental secret or internal Shiprocket fields so they never land in public site_config
     const {
       razorpayKeySecret: _ignoreSecret1,
       shiprocketPassword: _ignoreSecret2,
+      shiprocketEmail: rawShiprocketEmail,
+      shiprocketPickupLocation: rawShiprocketPickupLocation,
+      shiprocketAutoPush: rawShiprocketAutoPush,
       ...safeBody
     } = body || {};
     void _ignoreSecret1;
     void _ignoreSecret2;
 
-    const current = getSiteConfig();
+    // Persist internal Shiprocket settings in private_config (service_role only)
+    if (
+      rawShiprocketEmail !== undefined ||
+      rawShiprocketPickupLocation !== undefined ||
+      rawShiprocketAutoPush !== undefined
+    ) {
+      const existingSecrets = (await getPrivateRecord<IntegrationSecrets>('integrations')) || {};
+      const updatedSecrets: IntegrationSecrets = {
+        ...existingSecrets,
+        ...(rawShiprocketEmail !== undefined
+          ? { shiprocketEmail: String(rawShiprocketEmail || '').trim() }
+          : {}),
+        ...(rawShiprocketPickupLocation !== undefined
+          ? {
+              shiprocketPickupLocation:
+                String(rawShiprocketPickupLocation || 'Primary').trim() || 'Primary',
+            }
+          : {}),
+        ...(rawShiprocketAutoPush !== undefined
+          ? { shiprocketAutoPush: Boolean(rawShiprocketAutoPush) }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      const secretSave = await setPrivateRecord('integrations', updatedSecrets);
+      if (!secretSave.ok) {
+        return NextResponse.json(
+          { success: false, error: secretSave.error || 'Failed to save Shiprocket settings.' },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Read live Supabase state instead of stale local JSON
+    invalidateServerSiteConfigCache();
+    const current = await getServerSiteConfig();
     const rawSingleFee = Number(safeBody.singleGiftPackagingFee ?? current.singleGiftPackagingFee ?? 49);
     const rawComboFee = Number(safeBody.comboBoxExtraFee ?? current.comboBoxExtraFee ?? 149);
     const updated = {
@@ -68,13 +107,10 @@ export async function POST(request: Request) {
       comboBoxExtraFee: Number.isFinite(rawComboFee) ? Math.max(0, rawComboFee) : 149,
       razorpayEnabled: Boolean(safeBody.razorpayEnabled ?? current.razorpayEnabled ?? false),
       razorpayKeyId: String(safeBody.razorpayKeyId ?? current.razorpayKeyId ?? '').trim(),
-      shiprocketEmail: String(safeBody.shiprocketEmail ?? current.shiprocketEmail ?? '').trim(),
-      shiprocketPickupLocation:
-        String(safeBody.shiprocketPickupLocation ?? current.shiprocketPickupLocation ?? 'Primary').trim() ||
-        'Primary',
-      shiprocketAutoPush: Boolean(safeBody.shiprocketAutoPush ?? current.shiprocketAutoPush ?? false),
     };
-    saveSiteConfig(updated);
+    delete (updated as Record<string, unknown>).shiprocketEmail;
+    delete (updated as Record<string, unknown>).shiprocketPickupLocation;
+    delete (updated as Record<string, unknown>).shiprocketAutoPush;
 
     const now = new Date().toISOString();
     const { error: mainErr } = await supabaseAdmin.from('site_config').upsert(
@@ -146,9 +182,6 @@ export async function POST(request: Request) {
             comboBoxExtraFee: updated.comboBoxExtraFee,
             razorpayEnabled: updated.razorpayEnabled,
             razorpayKeyId: updated.razorpayKeyId,
-            shiprocketEmail: updated.shiprocketEmail,
-            shiprocketPickupLocation: updated.shiprocketPickupLocation,
-            shiprocketAutoPush: updated.shiprocketAutoPush,
           },
         ],
         updated_at: now,
@@ -161,7 +194,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: extraErr.message }, { status: 500 });
     }
 
+    saveSiteConfig(updated);
     invalidateServerSiteConfigCache();
+    revalidatePath('/');
+    revalidatePath('/shop');
     return NextResponse.json({ success: true, config: updated });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error';

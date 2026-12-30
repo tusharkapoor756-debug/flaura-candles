@@ -172,6 +172,11 @@ export default function CartDrawer() {
         body: JSON.stringify({
           items: orderPayload.items,
           couponCode: orderPayload.couponCode,
+          customerName: orderPayload.customerName,
+          phone: orderPayload.phone,
+          address: orderPayload.address,
+          city: orderPayload.city,
+          pincode: orderPayload.pincode,
         }),
       });
       const createData = await createRes.json();
@@ -240,7 +245,7 @@ export default function CartDrawer() {
     setSubmitting(true);
 
     const orderPayload = buildOrderPayload('WhatsApp Concierge');
-    let orderId = `FL-${Math.floor(100000 + Math.random() * 900000)}`;
+    let orderId = '';
 
     // Save order to backend (server computes authoritative totals & orderNumber)
     try {
@@ -250,11 +255,17 @@ export default function CartDrawer() {
         body: JSON.stringify(orderPayload)
       });
       const data = await res.json();
-      if (res.ok && data?.order?.orderNumber) {
-        orderId = data.order.orderNumber;
+      if (!res.ok || !data?.success || !data?.order?.orderNumber) {
+        alert(data?.error || 'Could not record your order. Please try again.');
+        setSubmitting(false);
+        return;
       }
+      orderId = data.order.orderNumber;
     } catch (err) {
-      console.warn('Order local save attempt:', err);
+      console.error('Order save failed:', err);
+      alert('Network error while placing your order. Please try again.');
+      setSubmitting(false);
+      return;
     }
 
     // Build Formatted WhatsApp Message with SKU and Customer details
