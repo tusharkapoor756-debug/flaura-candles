@@ -312,7 +312,7 @@ export default function CustomHamperPage() {
           <nav className="desktop-nav-exact">
             <Link href="/" className="nav-link-exact">Home</Link>
             <Link href="/shop" className="nav-link-exact">Shop</Link>
-            <Link href="/custom-hamper" className="nav-link-exact active">Build A Hamper</Link>
+            <Link href="/custom-hamper" className="nav-link-exact active">Gift Hampers</Link>
             <Link href="/about" className="nav-link-exact">About</Link>
             <Link href="/journal" className="nav-link-exact">Journal</Link>
             <Link href="/contact" className="nav-link-exact">Contact</Link>
@@ -367,7 +367,7 @@ export default function CustomHamperPage() {
             Artisanal Bespoke Gifting
           </span>
           <h1 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '2.2rem', margin: '8px 0', color: '#F5EBDD' }}>
-            Build Your Own <strong>Flaura Hamper</strong>
+            Curate Your Own <strong>Gift Hamper</strong>
           </h1>
           <p style={{ color: '#B8A896', maxWidth: '580px', margin: '0 auto', fontSize: '12px', lineHeight: 1.4 }}>
             Step-by-step bespoke atelier: choose packaging, fill with botanical creations, and seal with royal wax note.

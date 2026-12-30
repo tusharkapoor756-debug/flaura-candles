@@ -47,7 +47,7 @@ export default function ShopPage() {
 
   const categories = [
     { label: 'All Products', value: 'ALL' },
-    { label: '🎁 Build Custom Hamper', value: 'HAMPER_LINK' },
+    { label: '🎁 Custom Gift Hamper', value: 'HAMPER_LINK' },
     { label: 'Gift Hampers', value: 'Gift Hampers' },
     { label: 'Ceramic', value: 'Ceramic Candles' },
     { label: 'Jar Candles', value: 'Jar Candles' },
@@ -194,7 +194,7 @@ export default function ShopPage() {
                           color: '#C9A46A'
                         }}
                       >
-                        {cat.label} <span className="chip-count" style={{ background: '#C9A46A', color: '#080705' }}>Build</span>
+                        {cat.label} <span className="chip-count" style={{ background: '#C9A46A', color: '#080705' }}>Custom</span>
                       </Link>
                     );
                   }
@@ -263,7 +263,7 @@ export default function ShopPage() {
             >
               <div style={{ fontSize: '32px', marginBottom: '12px' }}>🎁</div>
               <h3 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '22px', color: '#F5EBDD', margin: '0 0 8px 0' }}>
-                Build Your Bespoke Gift Hamper
+                Create Your Bespoke Gift Hamper
               </h3>
               <p style={{ color: '#B8A896', fontSize: '13px', margin: '0 0 20px 0', lineHeight: 1.5 }}>
                 Choose our Signature Hamper Bag or Navy Keepsake Box, hand-pick 2 to 6 candles, and personalize with a wax-sealed calligraphy note.
@@ -283,7 +283,7 @@ export default function ShopPage() {
                   textDecoration: 'none'
                 }}
               >
-                Build Custom Hamper &rarr;
+                Open Gift Hamper Studio &rarr;
               </Link>
             </div>
           ) : (

@@ -10,13 +10,11 @@ export default function MobileNavigationSystem() {
   const { openCart, cartCount } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Never render the public customer dock inside /admin
-  if (pathname && pathname.startsWith('/admin')) {
-    return null;
-  }
-
   // Hook into the existing header's #mobileMenuOpenBtn on pages
   React.useEffect(() => {
+    if (pathname && pathname.startsWith('/admin')) {
+      return;
+    }
     const handleToggleClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement).closest('#mobileMenuOpenBtn, .nav-toggle-btn');
       if (target) {
@@ -26,7 +24,12 @@ export default function MobileNavigationSystem() {
     };
     document.addEventListener('click', handleToggleClick);
     return () => document.removeEventListener('click', handleToggleClick);
-  }, []);
+  }, [pathname]);
+
+  // Never render the public customer dock inside /admin
+  if (pathname && pathname.startsWith('/admin')) {
+    return null;
+  }
 
   return (
     <>
@@ -118,7 +121,7 @@ export default function MobileNavigationSystem() {
               {[
                 { label: 'Home', href: '/' },
                 { label: 'Complete Shop (70 Creations)', href: '/shop' },
-                { label: '🎁 Build Custom Hamper', href: '/custom-hamper' },
+                { label: '🎁 Gift Hampers', href: '/custom-hamper' },
                 { label: 'Studio Reels', href: '/#reels' },
                 { label: 'About Atelier', href: '/about' },
                 { label: 'The Journal', href: '/journal' },

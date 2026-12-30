@@ -473,7 +473,7 @@ export default function CartDrawer() {
                         textDecoration: 'none'
                       }}
                     >
-                      🎁 Build A Gift Hamper
+                      🎁 Gift Hampers
                     </Link>
                   </div>
                 </div>

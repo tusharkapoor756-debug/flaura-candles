@@ -1,0 +1,159 @@
+.footer {
+  background-color: #0b0a08;
+  border-top: 1px solid rgba(201, 164, 106, 0.15);
+  padding: 64px 24px;
+  color: #f5ebdd;
+}
+
+.grid {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 48px;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.brandCol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .brandCol {
+    grid-column: span 2 / span 2;
+  }
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  height: 40px;
+  width: 40px;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 1px solid #665039;
+  flex-shrink: 0;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+}
+
+.brandName {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  color: #f5ebdd;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.brandSub {
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  color: #c9a46a;
+  text-transform: uppercase;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.brandDesc {
+  color: rgba(245, 235, 221, 0.6);
+  font-size: 12px;
+  line-height: 1.625;
+  max-width: 384px;
+  margin: 0;
+}
+
+.heading {
+  font-family: 'Jost', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #c9a46a;
+  margin: 0 0 16px 0;
+  font-weight: 500;
+}
+
+.navList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.policyList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.link {
+  color: rgba(245, 235, 221, 0.7);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link:hover {
+  color: #c9a46a;
+}
+
+.contactLine {
+  font-size: 12px;
+  color: rgba(245, 235, 221, 0.7);
+  margin: 0 0 4px 0;
+}
+
+.contactLast {
+  font-size: 12px;
+  color: rgba(245, 235, 221, 0.7);
+  margin: 0 0 16px 0;
+}
+
+.whatsappBtn {
+  display: inline-block;
+  background-color: rgba(201, 164, 106, 0.1);
+  border: 1px solid #c9a46a;
+  color: #c9a46a;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 8px 16px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.whatsappBtn:hover {
+  background-color: #c9a46a;
+  color: #000000;
+}
+
+.bottom {
+  max-width: 1280px;
+  margin: 48px auto 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(201, 164, 106, 0.1);
+  text-align: center;
+  font-size: 11px;
+  color: rgba(245, 235, 221, 0.4);
+}
