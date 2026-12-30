@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-serif text-xl text-[#C9A46A] mb-2">1. Data Fiduciary</h2>
             <p>
               <strong>FLAURA Scented Candles</strong> (&ldquo;FLAURA&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;), operating from{' '}
-              <strong>Delhi, Delhi, India</strong>, is the Data Fiduciary responsible for the collection, processing, and protection of your personal data in accordance with India&apos;s{' '}
+              <strong>59, Govind Park, Near Jagat Puri, Delhi - 110051, India</strong>, is the Data Fiduciary responsible for the collection, processing, and protection of your personal data in accordance with India&apos;s{' '}
               <strong>Digital Personal Data Protection Act, 2023 (DPDP Act 2023)</strong> and applicable Information Technology Rules.
             </p>
           </section>
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-serif text-xl text-[#C9A46A] mb-2">6. Grievance Officer</h2>
             <p className="text-xs text-[#F5EBDD]/80 space-y-1">
               <span className="block"><strong>Entity:</strong> FLAURA Scented Candles</span>
-              <span className="block"><strong>Location:</strong> Delhi, Delhi, India</span>
+              <span className="block"><strong>Location:</strong> 59, Govind Park, Near Jagat Puri, Delhi - 110051, India</span>
               <span className="block"><strong>Email:</strong> flaurascentedcandles@gmail.com</span>
               <span className="block"><strong>Phone / WhatsApp:</strong> +91 99992 17589</span>
             </p>

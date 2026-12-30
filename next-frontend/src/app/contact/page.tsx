@@ -297,7 +297,8 @@ export default function ContactPage() {
 
                 <div style={{ background: '#080705', border: '1px solid rgba(201, 164, 106, 0.15)', borderRadius: '6px', padding: '20px' }}>
                   <h3 style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#F5EBDD', fontWeight: 600, marginBottom: '4px' }}>Studio &amp; Shipping</h3>
-                  <p style={{ fontSize: '13px', color: '#B8A896', lineHeight: 1.6 }}>Poured to order in India. We dispatch pan-India in custom damage-proof packaging.</p>
+                  <p style={{ fontSize: '13px', color: '#F5EBDD', fontWeight: 500, lineHeight: 1.6, marginBottom: '6px' }}>59, Govind Park, Near Jagat Puri, Delhi - 110051, India</p>
+                  <p style={{ fontSize: '13px', color: '#B8A896', lineHeight: 1.6 }}>Poured to order in Delhi. We dispatch pan-India in custom damage-proof packaging.</p>
                   <h4 style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C9A46A', fontWeight: 600, marginTop: '14px', marginBottom: '4px' }}>Operating Hours</h4>
                   <p style={{ fontSize: '13px', color: '#B8A896' }}>Monday to Saturday, 10am to 8pm IST. Sunday inquiries are answered Monday morning.</p>
                 </div>

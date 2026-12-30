@@ -23,7 +23,7 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-xs text-[#B8A896] mt-2">
-            FLAURA Scented Candles &bull; Delhi, Delhi, India
+            FLAURA Scented Candles &bull; 59, Govind Park, Near Jagat Puri, Delhi - 110051, India
           </p>
         </div>
 

@@ -75,8 +75,10 @@ export default function RootLayout({
                 telephone: "+91-99992-17589",
                 address: {
                   "@type": "PostalAddress",
+                  streetAddress: "59, Govind Park, Near Jagat Puri",
                   addressLocality: "Delhi",
                   addressRegion: "Delhi",
+                  postalCode: "110051",
                   addressCountry: "IN",
                 },
                 sameAs: ["https://instagram.com/flaura_co"],

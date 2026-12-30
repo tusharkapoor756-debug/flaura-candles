@@ -50,7 +50,7 @@ export default function Footer() {
             <li><Link href="/terms" className={styles.link}>Terms &amp; Conditions</Link></li>
             <li><Link href="/copyright" className={styles.link}>Copyright Notice</Link></li>
           </ul>
-          <p className={styles.contactLine}>Delhi, Delhi, India</p>
+          <p className={styles.contactLine}>59, Govind Park, Near Jagat Puri, Delhi - 110051, India</p>
           <p className={styles.contactLine}>WhatsApp: +91 99992 17589</p>
           <p className={styles.contactLast}>Email: flaurascentedcandles@gmail.com</p>
           <a
