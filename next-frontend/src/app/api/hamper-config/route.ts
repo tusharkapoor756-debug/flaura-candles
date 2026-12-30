@@ -11,29 +11,67 @@ interface BoxConfigItem {
   id?: string;
   title?: string;
   subtitle?: string;
+  price?: number;
+  image?: string;
+  inStock?: boolean;
   [key: string]: unknown;
 }
 
+const DEFAULT_NAVY_BOX: BoxConfigItem = {
+  id: 'box-pine-wooden',
+  title: 'Signature Navy Keepsake Box',
+  subtitle: 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal',
+  price: 299,
+  image: '/assets/reference_crops/story_candle_hd.jpg',
+  inStock: true,
+};
+
+const DEFAULT_HAMPER_BAG: BoxConfigItem = {
+  id: 'bag-hamper',
+  title: 'Signature Flaura Hamper Bag',
+  subtitle: 'Luxury structured gift bag with satin ribbon handles & shredded tissue bed',
+  price: 99,
+  image: '/assets/reference_crops/ref_col_hamper_hd.jpg',
+  inStock: true,
+};
+
 function normalizeBoxes(boxes: unknown): BoxConfigItem[] {
-  if (!Array.isArray(boxes)) return [];
-  return boxes.map((raw) => {
+  const list = Array.isArray(boxes) ? boxes : [];
+  const normalized = list.map((raw) => {
     const box = (raw && typeof raw === 'object' ? raw : {}) as BoxConfigItem;
     const isLegacyPine =
-      (typeof box.title === 'string' && /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)) ||
+      (typeof box.title === 'string' && /pine\s*(?:wood|wooden)?\s*(?:crate|box)|artisanal\s+wooden/i.test(box.title)) ||
       box.id === 'box-pine-wooden';
     if (!isLegacyPine) return box;
     return {
       ...box,
       title:
-        typeof box.title === 'string' && /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)
+        typeof box.title === 'string' && /pine\s*(?:wood|wooden)?\s*(?:crate|box)|artisanal\s+wooden/i.test(box.title)
           ? 'Signature Navy Keepsake Box'
           : box.title || 'Signature Navy Keepsake Box',
       subtitle:
-        typeof box.subtitle === 'string' && /pine\s*(?:wood)?\s*crate/i.test(box.subtitle)
+        typeof box.subtitle === 'string' && /pine\s*(?:wood|wooden)?\s*(?:crate|box)|wooden\s*pine/i.test(box.subtitle)
           ? 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal'
           : box.subtitle,
     };
   });
+
+  if (normalized.length === 0) {
+    return [DEFAULT_NAVY_BOX, DEFAULT_HAMPER_BAG];
+  }
+
+  const hasBag = normalized.some(
+    (b) =>
+      b.id === 'bag-hamper' ||
+      b.id === 'box-hamper-bag' ||
+      (typeof b.title === 'string' && /hamper\s*bag/i.test(b.title))
+  );
+
+  if (!hasBag) {
+    return [normalized[0], DEFAULT_HAMPER_BAG, ...normalized.slice(1)];
+  }
+
+  return normalized;
 }
 
 export async function GET() {
@@ -82,7 +120,7 @@ export async function GET() {
       maxItems: 6,
       discountPercent: 10,
       discountMinItems: 4,
-      boxes: [],
+      boxes: [DEFAULT_NAVY_BOX, DEFAULT_HAMPER_BAG],
       seals: [],
     },
     { headers: noCacheHeaders }

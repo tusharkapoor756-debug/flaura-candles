@@ -39,6 +39,25 @@ interface HamperConfig {
   seals: string[];
 }
 
+const FALLBACK_BOXES: BoxOption[] = [
+  {
+    id: 'box-pine-wooden',
+    title: 'Signature Navy Keepsake Box',
+    subtitle: 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal',
+    price: 299,
+    image: '/assets/reference_crops/story_candle_hd.jpg',
+    inStock: true,
+  },
+  {
+    id: 'bag-hamper',
+    title: 'Signature Flaura Hamper Bag',
+    subtitle: 'Luxury structured gift bag with satin ribbon handles & shredded tissue bed',
+    price: 99,
+    image: '/assets/reference_crops/ref_col_hamper_hd.jpg',
+    inStock: true,
+  },
+];
+
 export default function CustomHamperPage() {
   const [products, setProducts] = useState<Product[]>(initialProductsData as Product[]);
   const [visibleCount, setVisibleCount] = useState(10);
@@ -80,31 +99,48 @@ export default function CustomHamperPage() {
       })
       .catch(err => console.error('Failed to sync live products:', err));
 
-    fetch('/api/hamper-config')
+    fetch('/api/hamper-config', { cache: 'no-store' })
       .then(res => res.json())
       .then(confData => {
         if (confData && Array.isArray(confData.boxes)) {
-          const normalizedBoxes = confData.boxes.map((box: BoxOption) =>
-            /artisanal\s+wooden\s+pine\s+crate/i.test(box.title)
-              ? {
-                  ...box,
-                  title: 'Signature Navy Keepsake Box',
-                  subtitle: /pine\s*(?:wood)?\s*crate/i.test(box.subtitle || '')
-                    ? 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal'
-                    : box.subtitle,
-                }
-              : box
+          const normalizedBoxes: BoxOption[] = confData.boxes.map((box: BoxOption) => {
+            const isLegacyPine =
+              box.id === 'box-pine-wooden' ||
+              /pine\s*(?:wood|wooden)?\s*(?:crate|box)|artisanal\s+wooden/i.test(box.title || '');
+            if (!isLegacyPine) return box;
+            return {
+              ...box,
+              title: /pine\s*(?:wood|wooden)?\s*(?:crate|box)|artisanal\s+wooden/i.test(box.title || '')
+                ? 'Signature Navy Keepsake Box'
+                : box.title || 'Signature Navy Keepsake Box',
+              subtitle: /pine\s*(?:wood|wooden)?\s*(?:crate|box)|wooden\s*pine/i.test(box.subtitle || '')
+                ? 'Signature 8×8×3″ navy-blue keepsake box with shredded paper bed & botanical seal'
+                : box.subtitle,
+            };
+          });
+          const hasBag = normalizedBoxes.some(
+            b => b.id === 'bag-hamper' || b.id === 'box-hamper-bag' || /hamper\s*bag/i.test(b.title)
           );
-          setHamperConfig({ ...confData, boxes: normalizedBoxes });
-          if (normalizedBoxes.length > 0) {
-            setSelectedBox(normalizedBoxes[0]);
+          if (!hasBag && normalizedBoxes.length > 0) {
+            normalizedBoxes.splice(1, 0, FALLBACK_BOXES[1]);
           }
+          const availableBoxes = normalizedBoxes.filter(b => b.inStock !== false);
+          const finalBoxes = availableBoxes.length > 0 ? availableBoxes : (normalizedBoxes.length > 0 ? normalizedBoxes : FALLBACK_BOXES);
+          setHamperConfig({ ...confData, boxes: finalBoxes });
+          setSelectedBox(finalBoxes[0]);
           if (confData.seals && confData.seals.length > 0) {
             setSelectedSeal(confData.seals[0]);
           }
+        } else {
+          setHamperConfig(prev => ({ ...prev, boxes: FALLBACK_BOXES }));
+          setSelectedBox(FALLBACK_BOXES[0]);
         }
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        setHamperConfig(prev => ({ ...prev, boxes: FALLBACK_BOXES }));
+        setSelectedBox(FALLBACK_BOXES[0]);
+      });
   }, []);
 
   const getProductImgSrc = (primary_rel?: string) => {
@@ -126,6 +162,10 @@ export default function CustomHamperPage() {
   const visibleProducts = useMemo(() => {
     return filteredProducts.slice(0, visibleCount);
   }, [filteredProducts, visibleCount]);
+
+  const comboProducts = useMemo(() => {
+    return products.filter(p => (p.category || '').toLowerCase().trim() === 'gift hampers');
+  }, [products]);
 
   const maxSlots = hamperConfig.maxItems || 6;
 
@@ -227,7 +267,7 @@ export default function CustomHamperPage() {
     const itemsStr = Array.from(grouped.values())
       .map(({ product, qty }, idx) => `  ${idx + 1}. ${qty > 1 ? `${qty} × ` : ''}${product.name} (₹${product.price * qty})`)
       .join('%0A');
-    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order a *Custom Bespoke Luxury Hamper*:%0A%0A*🎁 Box Style:* ${encodeURIComponent(selectedBox.title)} (₹${selectedBox.price})%0A*🕯️ Chosen Creations (${selectedItems.length}/${maxSlots}):*%0A${itemsStr}%0A%0A*💌 Personal Calligraphy Note For:* ${encodeURIComponent(recipientName || 'Gift Recipient')}%0A*Message:* "${encodeURIComponent(giftNote || 'With warm glowing wishes')}"%0A*Wax Seal:* ${encodeURIComponent(selectedSeal)}%0A%0A*Total Hamper Value: ₹${totalHamperPrice}*%0A${discountAmount > 0 ? `(Includes Special Hamper Savings: -₹${discountAmount})%0A` : ''}(Free Pan-India Delivery & Gift Wrapping Included)%0A%0APlease confirm my booking!`;
+    const msg = `Hello Flaura Studio! ✨%0A%0AI would like to order a *Custom Bespoke Luxury Hamper*:%0A%0A*🎁 Packaging:* ${encodeURIComponent(selectedBox.title)} (₹${selectedBox.price})%0A*🕯️ Chosen Creations (${selectedItems.length}/${maxSlots}):*%0A${itemsStr}%0A%0A*💌 Personal Calligraphy Note For:* ${encodeURIComponent(recipientName || 'Gift Recipient')}%0A*Message:* "${encodeURIComponent(giftNote || 'With warm glowing wishes')}"%0A*Wax Seal:* ${encodeURIComponent(selectedSeal)}%0A%0A*Total Hamper Value: ₹${totalHamperPrice}*%0A${discountAmount > 0 ? `(Includes Special Hamper Savings: -₹${discountAmount})%0A` : ''}(Free Pan-India Delivery & Gift Wrapping Included)%0A%0APlease confirm my booking!`;
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
   };
 
@@ -396,7 +436,7 @@ export default function CustomHamperPage() {
               1
             </span>
             <div style={{ textAlign: 'left', lineHeight: 1.2 }}>
-              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>1. Box</div>
+              <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>1. Box / Bag</div>
               <div style={{ fontSize: '9px', opacity: 0.8, display: 'none' }} className="step-desc-desktop">Select Style</div>
             </div>
           </button>
@@ -589,7 +629,7 @@ export default function CustomHamperPage() {
               {/* Price Breakdown */}
               <div style={{ borderTop: '1px solid rgba(201, 164, 106, 0.15)', paddingTop: '12px', fontSize: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B8A896', marginBottom: '4px' }}>
-                  <span>Box Packaging:</span>
+                  <span>Packaging (Box / Bag):</span>
                   <span>₹{boxPrice}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B8A896', marginBottom: '4px' }}>
@@ -666,10 +706,10 @@ export default function CustomHamperPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                   <div>
                     <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '20px', margin: 0 }}>
-                      Step 1: Choose Keepsake Box
+                      Step 1: Choose Keepsake Box or Hamper Bag
                     </h2>
                     <p style={{ color: '#888', fontSize: '12px', margin: '4px 0 0 0' }}>
-                      Tap the packaging style that fits your celebration.
+                      Pick our Signature Flaura Hamper Bag or upgrade to a Keepsake Box.
                     </p>
                   </div>
                 </div>
@@ -743,8 +783,25 @@ export default function CustomHamperPage() {
                             ✓
                           </div>
                         )}
-                        <div style={{ width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px', background: '#080705' }}>
+                        <div style={{ width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', marginBottom: '10px', background: '#080705', position: 'relative' }}>
                           <img src={box.image} alt={box.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: '8px',
+                              left: '8px',
+                              background: 'rgba(8, 7, 5, 0.82)',
+                              border: '1px solid rgba(201, 164, 106, 0.4)',
+                              color: '#C9A46A',
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: '12px',
+                              letterSpacing: '0.04em'
+                            }}
+                          >
+                            {box.id.includes('bag') || /bag/i.test(box.title) ? '👜 Hamper Bag' : '🎁 Keepsake Box'}
+                          </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <h3 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '14px', fontWeight: 600, color: '#F5EBDD', margin: '0 0 4px 0' }}>
@@ -1089,7 +1146,7 @@ export default function CustomHamperPage() {
                       cursor: 'pointer'
                     }}
                   >
-                    ← Change Box
+                    ← Change Box / Bag
                   </button>
 
                   <button
@@ -1129,10 +1186,10 @@ export default function CustomHamperPage() {
             {currentStep === 3 && (
               <div style={{ animation: 'fadeIn 0.3s ease' }}>
                 <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '20px', margin: '0 0 6px 0' }}>
-                  Step 3: Personal Calligraphy Note & Seal
+                  Step 3: Personalize Your Hamper &amp; Seal
                 </h2>
                 <p style={{ color: '#888', fontSize: '12px', margin: '0 0 20px 0' }}>
-                  Included complimentary with your artisanal gift hamper.
+                  Add recipient name, wax seal motif &amp; handwritten calligraphy note — included complimentary.
                 </p>
 
                 {/* Hamper Review Card (Essential for Mobile!) */}
@@ -1155,7 +1212,7 @@ export default function CustomHamperPage() {
                     )}
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: '13px', fontWeight: 600, color: '#F5EBDD' }}>{selectedBox?.title}</div>
-                      <div style={{ fontSize: '11px', color: '#C9A46A' }}>Box Price: ₹{selectedBox?.price}</div>
+                      <div style={{ fontSize: '11px', color: '#C9A46A' }}>Packaging Price: ₹{selectedBox?.price}</div>
                     </div>
                   </div>
 
@@ -1336,6 +1393,56 @@ export default function CustomHamperPage() {
 
           </div>
         </div>
+
+        {/* Ready-to-Gift Curated Hamper Combos (when present in catalogue) */}
+        {comboProducts.length > 0 && (
+          <div style={{ marginTop: '48px', paddingTop: '32px', borderTop: '1px solid rgba(201, 164, 106, 0.2)' }}>
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+              <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.14em', color: '#C9A46A', fontWeight: 600 }}>
+                Curated Sets
+              </span>
+              <h2 style={{ fontFamily: 'Playfair Display, Georgia, serif', fontSize: '1.6rem', margin: '6px 0', color: '#F5EBDD' }}>
+                Ready-to-Gift <strong>Hamper Combos</strong>
+              </h2>
+              <p style={{ color: '#B8A896', fontSize: '12px', margin: 0 }}>
+                Prefer a pre-curated set? Pick a combo and choose Hamper Bag or Keepsake Box on the product page.
+              </p>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '16px' }}>
+              {comboProducts.map(combo => (
+                <Link
+                  key={combo.id}
+                  href={`/product/${combo.slug || combo.id}`}
+                  style={{
+                    background: '#120F0C',
+                    border: '1px solid rgba(201, 164, 106, 0.22)',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}
+                >
+                  <div style={{ width: '100%', aspectRatio: '1/1', borderRadius: '8px', overflow: 'hidden', background: '#080705' }}>
+                    <img
+                      src={getProductImgSrc(combo.primary_rel)}
+                      alt={combo.name}
+                      loading="lazy"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#F5EBDD' }}>{combo.name}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#C9A46A' }}>₹{combo.price}</span>
+                    <span style={{ fontSize: '11px', color: '#C9A46A' }}>Choose Bag / Box →</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ================= MOBILE BOTTOM STICKY PROGRESS BAR ================= */}

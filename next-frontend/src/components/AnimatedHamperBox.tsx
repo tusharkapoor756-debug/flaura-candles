@@ -82,9 +82,10 @@ export default function AnimatedHamperBox({
   const layouts = useMemo(() => computeHamperLayout(selectedItems), [selectedItems]);
   const boxDepth = compact ? 38 : 48;
   const displayBoxTitle =
-    boxTitle && !/artisanal\s+wooden\s+pine\s+crate/i.test(boxTitle)
+    boxTitle && !/pine\s*(?:wood|wooden)?\s*(?:crate|box)|artisanal\s+wooden/i.test(boxTitle)
       ? boxTitle
       : 'Signature Navy Keepsake Box';
+  const isBag = /bag/i.test(displayBoxTitle);
 
   const handleItemTap = (idx: number) => {
     if (isSealed || !onSwapItems || selectedItems.length < 2) return;
@@ -213,7 +214,15 @@ export default function AnimatedHamperBox({
               flexShrink: 0,
             }}
           >
-            <span>{isSealed ? '🔓 Open Box' : '🏵️ Seal Box'}</span>
+            <span>
+              {isBag
+                ? isSealed
+                  ? '🔓 Open Bag'
+                  : '🎀 Tie Ribbon'
+                : isSealed
+                ? '🔓 Open Box'
+                : '🏵️ Seal Box'}
+            </span>
           </button>
         )}
       </div>
@@ -278,14 +287,14 @@ export default function AnimatedHamperBox({
             style={{
               position: 'absolute',
               inset: 0,
-              borderRadius: '1px',
-              background: '#050B14',
+              borderRadius: isBag ? '8px' : '1px',
+              background: isBag ? '#2C2217' : '#050B14',
               transform: `translateZ(-${boxDepth}px)`,
               pointerEvents: 'none',
             }}
           />
 
-          {/* 3D Outer Navy-Blue Front Wall */}
+          {/* 3D Outer Front Wall */}
           <div
             style={{
               position: 'absolute',
@@ -293,18 +302,19 @@ export default function AnimatedHamperBox({
               right: 0,
               top: '100%',
               height: `${boxDepth}px`,
-              background:
-                'linear-gradient(180deg, #1E3656 0%, #112136 55%, #07101C 100%)',
+              background: isBag
+                ? 'linear-gradient(180deg, #D9C3A3 0%, #B9996B 55%, #7D623C 100%)'
+                : 'linear-gradient(180deg, #1E3656 0%, #112136 55%, #07101C 100%)',
               boxShadow:
-                'inset 0 1px 0 rgba(201, 164, 106, 0.42), inset 0 -6px 14px rgba(0, 0, 0, 0.7), inset 1px 0 0 rgba(201, 164, 106, 0.22), inset -1px 0 0 rgba(201, 164, 106, 0.22)',
-              borderRadius: '0 0 1px 1px',
+                'inset 0 1px 0 rgba(201, 164, 106, 0.42), inset 0 -6px 14px rgba(0, 0, 0, 0.55), inset 1px 0 0 rgba(201, 164, 106, 0.22), inset -1px 0 0 rgba(201, 164, 106, 0.22)',
+              borderRadius: isBag ? '0 0 8px 8px' : '0 0 1px 1px',
               transformOrigin: 'top center',
               transform: 'rotateX(-90deg)',
               pointerEvents: 'none',
             }}
           />
 
-          {/* 3D Outer Navy-Blue Right Wall */}
+          {/* 3D Outer Right Wall */}
           <div
             style={{
               position: 'absolute',
@@ -312,33 +322,55 @@ export default function AnimatedHamperBox({
               bottom: 0,
               left: '100%',
               width: `${boxDepth}px`,
-              background:
-                'linear-gradient(90deg, #162943 0%, #0C1829 60%, #060D17 100%)',
+              background: isBag
+                ? 'linear-gradient(90deg, #C7AE89 0%, #9E7F53 60%, #6A5231 100%)'
+                : 'linear-gradient(90deg, #162943 0%, #0C1829 60%, #060D17 100%)',
               boxShadow:
-                'inset 1px 0 0 rgba(201, 164, 106, 0.36), inset -6px 0 14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(201, 164, 106, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.75)',
-              borderRadius: '0 1px 1px 0',
+                'inset 1px 0 0 rgba(201, 164, 106, 0.36), inset -6px 0 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(201, 164, 106, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.65)',
+              borderRadius: isBag ? '0 8px 8px 0' : '0 1px 1px 0',
               transformOrigin: 'left center',
               transform: 'rotateY(90deg)',
               pointerEvents: 'none',
             }}
           />
 
-          {/* Real Navy-Blue Keepsake Box Top Rim & Interior */}
+          {/* Keepsake Box or Structured Hamper Bag Top Rim & Interior */}
           <div
             style={{
               position: 'relative',
               width: '100%',
               height: '100%',
-              borderRadius: '1px',
+              borderRadius: isBag ? '8px' : '1px',
               padding: compact ? '12px' : '15px',
-              background: 'linear-gradient(145deg, #1B304D 0%, #0D1B2E 100%)',
+              background: isBag
+                ? 'linear-gradient(145deg, #D5BC99 0%, #A9895B 100%)'
+                : 'linear-gradient(145deg, #1B304D 0%, #0D1B2E 100%)',
               boxShadow:
-                'inset 0 0 0 1.5px rgba(201, 164, 106, 0.42), inset 0 0 24px rgba(0, 0, 0, 0.75)',
+                'inset 0 0 0 1.5px rgba(201, 164, 106, 0.52), inset 0 0 24px rgba(0, 0, 0, 0.65)',
               transformStyle: 'preserve-3d',
               display: 'flex',
               flexDirection: 'column',
             }}
           >
+            {isBag && (
+              <>
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '-14px',
+                    left: '28%',
+                    right: '28%',
+                    height: '16px',
+                    borderTop: '4px solid #C9A46A',
+                    borderLeft: '4px solid #C9A46A',
+                    borderRight: '4px solid #C9A46A',
+                    borderRadius: '14px 14px 0 0',
+                    pointerEvents: 'none',
+                    opacity: 0.9,
+                  }}
+                />
+              </>
+            )}
             {/* Recessed Inner Shredded Paper Bed */}
             <div
               style={{
@@ -414,8 +446,12 @@ export default function AnimatedHamperBox({
                       transform: 'translateZ(2px)',
                     }}
                   >
-                    <span style={{ fontSize: '18px', marginBottom: '4px' }}>🕯️</span>
-                    <span>Pick 2–{maxSlots} creations to arrange inside your 8×8″ box</span>
+                    <span style={{ fontSize: '18px', marginBottom: '4px' }}>{isBag ? '🛍️' : '🕯️'}</span>
+                    <span>
+                      {isBag
+                        ? `Pick 2–${maxSlots} creations to pack inside your Hamper Bag`
+                        : `Pick 2–${maxSlots} creations to arrange inside your 8×8″ box`}
+                    </span>
                   </div>
                 ) : (
                   layouts.map((slot) => {
@@ -620,8 +656,9 @@ export default function AnimatedHamperBox({
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  background:
-                    'linear-gradient(145deg, #28456A 0%, #1C3352 50%, #12233A 100%)',
+                  background: isBag
+                    ? 'linear-gradient(145deg, #E5D1B3 0%, #C7AA7D 50%, #9E7F53 100%)'
+                    : 'linear-gradient(145deg, #28456A 0%, #1C3352 50%, #12233A 100%)',
                   boxShadow:
                     'inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -12px 24px rgba(0, 0, 0, 0.45)',
                   pointerEvents: 'none',
