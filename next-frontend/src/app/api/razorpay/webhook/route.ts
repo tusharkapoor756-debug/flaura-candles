@@ -90,18 +90,24 @@ export async function POST(request: Request) {
     if (keyId && keySecret) {
       try {
         const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-        const rzpOrderRes = await fetch(
-          `https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`,
-          { headers: { Authorization: `Basic ${authHeader}` } }
-        );
-        if (rzpOrderRes.ok) {
-          const rzpOrder = await rzpOrderRes.json();
-          if (typeof rzpOrder?.receipt === 'string' && /^FL-[A-Za-z0-9-]+$/.test(rzpOrder.receipt)) {
-            receiptStr = rzpOrder.receipt;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10_000);
+        try {
+          const rzpOrderRes = await fetch(
+            `https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}`,
+            { headers: { Authorization: `Basic ${authHeader}` }, signal: controller.signal }
+          );
+          if (rzpOrderRes.ok) {
+            const rzpOrder = await rzpOrderRes.json();
+            if (typeof rzpOrder?.receipt === 'string' && /^FL-[A-Za-z0-9-]+$/.test(rzpOrder.receipt)) {
+              receiptStr = rzpOrder.receipt;
+            }
+            if (rzpOrder?.notes && typeof rzpOrder.notes === 'object') {
+              rzpNotes = { ...rzpOrder.notes, ...rzpNotes };
+            }
           }
-          if (rzpOrder?.notes && typeof rzpOrder.notes === 'object') {
-            rzpNotes = { ...rzpOrder.notes, ...rzpNotes };
-          }
+        } finally {
+          clearTimeout(timeoutId);
         }
       } catch {
         // Proceed with payment entity metadata
@@ -176,7 +182,9 @@ export async function POST(request: Request) {
       saveOrders(localOrders);
     }
 
-    if (secrets?.shiprocketAutoPush ?? cfg.shiprocketAutoPush) {
+    // Only auto-push to Shiprocket if items are present; webhook placeholders (items: [])
+    // are enriched and pushed by /api/razorpay/verify once client verification completes.
+    if (newOrder.items.length > 0 && (secrets?.shiprocketAutoPush ?? cfg.shiprocketAutoPush)) {
       await pushOrderToShiprocket(newOrder);
     }
 

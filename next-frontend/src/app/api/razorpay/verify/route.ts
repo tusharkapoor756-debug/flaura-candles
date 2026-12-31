@@ -106,24 +106,35 @@ export async function POST(request: Request) {
     }
 
     if (existingOrder) {
-      if (
-        existingOrder.razorpay_order_id !== razorpay_order_id ||
-        hasExistingItems(existingOrder.items)
-      ) {
+      if (existingOrder.razorpay_order_id !== razorpay_order_id) {
         return NextResponse.json(
           { success: false, error: 'This payment has already been processed.' },
           { status: 409 }
         );
       }
+      if (hasExistingItems(existingOrder.items)) {
+        return NextResponse.json({
+          success: true,
+          alreadyVerified: true,
+          order: {
+            id: String(existingOrder.id),
+            orderNumber: String(existingOrder.order_number || ''),
+          },
+        });
+      }
     } else if (existingLocalOrder) {
-      if (
-        existingLocalOrder.razorpayOrderId !== razorpay_order_id ||
-        hasExistingItems(existingLocalOrder.items)
-      ) {
+      if (existingLocalOrder.razorpayOrderId !== razorpay_order_id) {
         return NextResponse.json(
           { success: false, error: 'This payment has already been processed.' },
           { status: 409 }
         );
+      }
+      if (hasExistingItems(existingLocalOrder.items)) {
+        return NextResponse.json({
+          success: true,
+          alreadyVerified: true,
+          order: existingLocalOrder,
+        });
       }
     }
 
@@ -136,14 +147,24 @@ export async function POST(request: Request) {
 
     // Verify order & payment status and paid amount directly with Razorpay API
     const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-    const [rzpOrderRes, rzpPayRes] = await Promise.all([
-      fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpay_order_id)}`, {
-        headers: { Authorization: `Basic ${authHeader}` },
-      }),
-      fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`, {
-        headers: { Authorization: `Basic ${authHeader}` },
-      }),
-    ]);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    let rzpOrderRes: Response;
+    let rzpPayRes: Response;
+    try {
+      [rzpOrderRes, rzpPayRes] = await Promise.all([
+        fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpay_order_id)}`, {
+          headers: { Authorization: `Basic ${authHeader}` },
+          signal: controller.signal,
+        }),
+        fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(razorpay_payment_id)}`, {
+          headers: { Authorization: `Basic ${authHeader}` },
+          signal: controller.signal,
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!rzpOrderRes.ok || !rzpPayRes.ok) {
       return NextResponse.json(
@@ -254,6 +275,29 @@ export async function POST(request: Request) {
       }
 
       if (!updatedRow) {
+        const { data: latestRow } = await supabaseAdmin
+          .from('orders')
+          .select('id, order_number, razorpay_order_id, items')
+          .eq('razorpay_payment_id', razorpay_payment_id)
+          .limit(1)
+          .maybeSingle();
+
+        const typedLatest = (latestRow as ExistingOrderRow | null) ?? null;
+        if (
+          typedLatest &&
+          typedLatest.razorpay_order_id === razorpay_order_id &&
+          hasExistingItems(typedLatest.items)
+        ) {
+          return NextResponse.json({
+            success: true,
+            alreadyVerified: true,
+            order: {
+              id: String(typedLatest.id),
+              orderNumber: String(typedLatest.order_number || receiptStr),
+            },
+          });
+        }
+
         return NextResponse.json(
           { success: false, error: 'This payment has already been processed.' },
           { status: 409 }
@@ -333,12 +377,18 @@ export async function POST(request: Request) {
           .maybeSingle();
 
         const typedRaceOrder = (raceOrder as ExistingOrderRow | null) ?? null;
-        if (
-          typedRaceOrder &&
-          typedRaceOrder.razorpay_order_id === razorpay_order_id &&
-          !hasExistingItems(typedRaceOrder.items)
-        ) {
-          return await enrichWebhookOrder(typedRaceOrder);
+        if (typedRaceOrder && typedRaceOrder.razorpay_order_id === razorpay_order_id) {
+          if (!hasExistingItems(typedRaceOrder.items)) {
+            return await enrichWebhookOrder(typedRaceOrder);
+          }
+          return NextResponse.json({
+            success: true,
+            alreadyVerified: true,
+            order: {
+              id: String(typedRaceOrder.id),
+              orderNumber: String(typedRaceOrder.order_number || ''),
+            },
+          });
         }
 
         return NextResponse.json(
@@ -367,6 +417,12 @@ export async function POST(request: Request) {
       shiprocket: shiprocketResult,
     });
   } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return NextResponse.json(
+        { success: false, error: 'Verification timed out contacting Razorpay. Please retry.' },
+        { status: 504 }
+      );
+    }
     const msg = err instanceof Error ? err.message : 'Razorpay verification failed';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }

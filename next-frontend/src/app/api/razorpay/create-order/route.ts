@@ -1,11 +1,20 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { cachedFetch } from '@/lib/cache';
 import { getServerSiteConfig } from '@/lib/configServer';
 import { calculateOrderPricing } from '@/lib/orderPricing';
 import { getPrivateRecord, IntegrationSecrets } from '@/lib/privateConfig';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
+
+interface CreatedRazorpayOrder {
+  orderId: string;
+  amount: number;
+  currency: string;
+  keyId: string;
+  orderNumber: string;
+}
 
 export async function POST(request: Request) {
   const clientIp = getClientIp(request);
@@ -30,8 +39,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid order amount.' }, { status: 400 });
     }
 
-    const orderNumber = `FL-${crypto.randomInt(100000, 999999)}`;
-
     const [cfg, secrets] = await Promise.all([
       getServerSiteConfig(),
       getPrivateRecord<IntegrationSecrets>('integrations'),
@@ -47,56 +54,85 @@ export async function POST(request: Request) {
       );
     }
 
-    const notes: Record<string, string> = {
-      brand: 'FLAURA Scented Candles',
-      city: String(body?.city || 'Delhi, India').trim().slice(0, 80),
-      orderNumber,
+    const rawIdempKey = typeof body?.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+    const idempotencyKey = /^[a-zA-Z0-9_-]{8,100}$/.test(rawIdempKey) ? rawIdempKey : '';
+
+    const createRazorpayOrder = async (): Promise<CreatedRazorpayOrder> => {
+      const orderNumber = `FL-${crypto.randomInt(100000, 999999)}`;
+      const notes: Record<string, string> = {
+        brand: 'FLAURA Scented Candles',
+        city: String(body?.city || 'Delhi, India').trim().slice(0, 80),
+        orderNumber,
+      };
+      if (typeof body?.customerName === 'string' && body.customerName.trim()) {
+        notes.customerName = body.customerName.trim().slice(0, 120);
+      }
+      if (typeof body?.phone === 'string' && body.phone.trim()) {
+        notes.phone = body.phone.trim().slice(0, 30);
+      }
+      if (typeof body?.address === 'string' && body.address.trim()) {
+        notes.address = body.address.trim().slice(0, 240);
+      }
+      if (typeof body?.pincode === 'string' && body.pincode.trim()) {
+        notes.pincode = body.pincode.trim().slice(0, 12);
+      }
+
+      const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15_000);
+      let rzpRes: Response;
+      try {
+        rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Basic ${authHeader}`,
+          },
+          body: JSON.stringify({
+            amount: Math.round(amount * 100), // paise
+            currency: 'INR',
+            receipt: orderNumber,
+            notes,
+          }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const rzpData = await rzpRes.json();
+      if (!rzpRes.ok || !rzpData?.id) {
+        throw new Error(rzpData?.error?.description || 'Failed to create Razorpay order.');
+      }
+
+      return {
+        orderId: String(rzpData.id),
+        amount: Number(rzpData.amount),
+        currency: String(rzpData.currency || 'INR'),
+        keyId,
+        orderNumber,
+      };
     };
-    if (typeof body?.customerName === 'string' && body.customerName.trim()) {
-      notes.customerName = body.customerName.trim().slice(0, 120);
-    }
-    if (typeof body?.phone === 'string' && body.phone.trim()) {
-      notes.phone = body.phone.trim().slice(0, 30);
-    }
-    if (typeof body?.address === 'string' && body.address.trim()) {
-      notes.address = body.address.trim().slice(0, 240);
-    }
-    if (typeof body?.pincode === 'string' && body.pincode.trim()) {
-      notes.pincode = body.pincode.trim().slice(0, 12);
-    }
 
-    const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Basic ${authHeader}`,
-      },
-      body: JSON.stringify({
-        amount: Math.round(amount * 100), // paise
-        currency: 'INR',
-        receipt: orderNumber,
-        notes,
-      }),
-    });
-
-    const rzpData = await rzpRes.json();
-    if (!rzpRes.ok || !rzpData?.id) {
-      return NextResponse.json(
-        { success: false, error: rzpData?.error?.description || 'Failed to create Razorpay order.' },
-        { status: 500 }
-      );
-    }
+    const created = idempotencyKey
+      ? await cachedFetch<CreatedRazorpayOrder>(
+          `rzp_create_idemp:${idempotencyKey}:${Math.round(amount * 100)}`,
+          600_000,
+          createRazorpayOrder
+        )
+      : await createRazorpayOrder();
 
     return NextResponse.json({
       success: true,
-      orderId: rzpData.id,
-      amount: rzpData.amount,
-      currency: rzpData.currency || 'INR',
-      keyId,
-      orderNumber,
+      ...created,
     });
   } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return NextResponse.json(
+        { success: false, error: 'Payment gateway timed out. Please try again.' },
+        { status: 504 }
+      );
+    }
     const msg = err instanceof Error ? err.message : 'Razorpay create-order error';
     return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }

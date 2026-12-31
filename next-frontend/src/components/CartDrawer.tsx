@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 
@@ -12,12 +12,43 @@ interface CouponItem {
   active: boolean;
 }
 
+interface PendingRazorpayVerification {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+  orderNumber: string;
+  orderPayload: Record<string, unknown>;
+  savedAt: number;
+}
+
+interface PaymentBanner {
+  type: 'info' | 'warning' | 'error' | 'success';
+  message: string;
+  canRetry?: boolean;
+}
+
+const PENDING_RZP_STORAGE_KEY = 'flaura_pending_razorpay_verification';
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number = 15000
+): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 const DEFAULT_COUPONS: CouponItem[] = [
   { code: 'WELCOME10', type: 'percent', value: 10, minOrder: 499, active: true }
 ];
 
 export default function CartDrawer() {
-  const { cart, isOpen, closeCart, removeFromCart, updateQuantity, cartSubtotal, cartCount, clearCart } = useCart();
+  const { cart, isOpen, openCart, closeCart, removeFromCart, updateQuantity, cartSubtotal, cartCount, clearCart } = useCart();
 
   // Step 1: Cart Items View, Step 2: Customer Checkout Details Form
   const [checkoutStep, setCheckoutStep] = useState<'cart' | 'details'>('cart');
@@ -42,6 +73,156 @@ export default function CartDrawer() {
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<string | null>(null);
+  const [paymentBanner, setPaymentBanner] = useState<PaymentBanner | null>(null);
+  const [hasPendingVerification, setHasPendingVerification] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+
+  const checkoutLockRef = useRef(false);
+  const recoveringRef = useRef(false);
+  const activeAttemptRef = useRef<{
+    fingerprint: string;
+    idempotencyKey: string;
+    orderId: string;
+    amount: number;
+    currency: string;
+    keyId: string;
+    orderNumber: string;
+  } | null>(null);
+
+  const readPendingVerification = useCallback((): PendingRazorpayVerification | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(PENDING_RZP_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as PendingRazorpayVerification;
+      if (!parsed?.razorpay_order_id || !parsed?.razorpay_payment_id || !parsed?.razorpay_signature) {
+        localStorage.removeItem(PENDING_RZP_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const verifyPendingPayload = useCallback(
+    async (pending: PendingRazorpayVerification): Promise<boolean> => {
+      if (recoveringRef.current) return false;
+      recoveringRef.current = true;
+      try {
+        const verifyRes = await fetchWithTimeout(
+          '/api/razorpay/verify',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_order_id: pending.razorpay_order_id,
+              razorpay_payment_id: pending.razorpay_payment_id,
+              razorpay_signature: pending.razorpay_signature,
+              orderPayload: pending.orderPayload,
+            }),
+          },
+          20000
+        );
+        const verifyData = await verifyRes.json().catch(() => ({}));
+
+        if (verifyRes.ok && verifyData?.success) {
+          try {
+            localStorage.removeItem(PENDING_RZP_STORAGE_KEY);
+          } catch {}
+          setHasPendingVerification(false);
+          activeAttemptRef.current = null;
+          clearCart();
+          setPaymentSuccessOrder(verifyData.order?.orderNumber || pending.orderNumber);
+          setPaymentBanner(null);
+          setCheckoutStep('cart');
+          openCart();
+          return true;
+        }
+
+        if (verifyRes.status === 400 || verifyRes.status === 409) {
+          try {
+            localStorage.removeItem(PENDING_RZP_STORAGE_KEY);
+          } catch {}
+          setHasPendingVerification(false);
+          setPaymentBanner({
+            type: 'error',
+            message: `${verifyData?.error || 'Payment verification failed.'} (Payment ID: ${pending.razorpay_payment_id}). If money was deducted, please contact us on WhatsApp with this Payment ID.`,
+          });
+          return false;
+        }
+
+        // Transient error (429, 5xx, etc.) — keep pending payload for retry
+        setPaymentBanner({
+          type: 'warning',
+          canRetry: true,
+          message: `Payment received (ID: ${pending.razorpay_payment_id}), but confirmation is still pending due to a connection issue. Do NOT pay again — we will automatically confirm your order.`,
+        });
+        return false;
+      } catch {
+        // Offline or timeout — keep pending payload in localStorage
+        setPaymentBanner({
+          type: 'warning',
+          canRetry: true,
+          message: `Payment received (ID: ${pending.razorpay_payment_id}), but your internet dropped before confirmation finished. Do NOT pay again — your order will be confirmed automatically once you are back online.`,
+        });
+        return false;
+      } finally {
+        recoveringRef.current = false;
+      }
+    },
+    [clearCart, openCart]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsOnline(navigator.onLine);
+    const pending = readPendingVerification();
+    if (pending) {
+      setHasPendingVerification(true);
+      openCart();
+      if (navigator.onLine) {
+        verifyPendingPayload(pending);
+      } else {
+        setPaymentBanner({
+          type: 'warning',
+          canRetry: true,
+          message: `Pending payment confirmation (ID: ${pending.razorpay_payment_id}). Waiting for internet connection — do NOT pay again.`,
+        });
+      }
+    }
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      const currentPending = readPendingVerification();
+      if (currentPending) {
+        verifyPendingPayload(currentPending);
+      }
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [openCart, readPendingVerification, verifyPendingPayload]);
+
+  useEffect(() => {
+    if (!hasPendingVerification) return;
+    const timer = setInterval(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        const currentPending = readPendingVerification();
+        if (currentPending) {
+          verifyPendingPayload(currentPending);
+        }
+      }
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [hasPendingVerification, readPendingVerification, verifyPendingPayload]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -162,86 +343,193 @@ export default function CartDrawer() {
   };
 
   const handleRazorpayCheckout = async () => {
+    if (checkoutLockRef.current || submitting) return;
+
+    const existingPending = readPendingVerification();
+    if (existingPending || hasPendingVerification) {
+      setHasPendingVerification(true);
+      setPaymentBanner({
+        type: 'warning',
+        canRetry: true,
+        message: existingPending
+          ? `A previous payment (ID: ${existingPending.razorpay_payment_id}) is waiting for confirmation. Please wait or click Retry Confirmation — do NOT pay again.`
+          : 'A previous payment is waiting for confirmation. Do NOT pay again.',
+      });
+      if (existingPending && typeof navigator !== 'undefined' && navigator.onLine) {
+        verifyPendingPayload(existingPending);
+      }
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setPaymentBanner({
+        type: 'error',
+        message: 'You appear to be offline. Please check your internet connection and try again. No payment was deducted.',
+      });
+      return;
+    }
+
     if (!validateCheckoutForm()) return;
+
+    checkoutLockRef.current = true;
     setSubmitting(true);
+    setPaymentBanner(null);
+
     try {
       const orderPayload = buildOrderPayload('Razorpay');
-      const createRes = await fetch('/api/razorpay/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: orderPayload.items,
-          couponCode: orderPayload.couponCode,
-          customerName: orderPayload.customerName,
-          phone: orderPayload.phone,
-          address: orderPayload.address,
-          city: orderPayload.city,
-          pincode: orderPayload.pincode,
-        }),
+      const fingerprint = JSON.stringify({
+        items: orderPayload.items,
+        couponCode: orderPayload.couponCode,
+        customerName: orderPayload.customerName,
+        phone: orderPayload.phone,
+        address: orderPayload.address,
+        city: orderPayload.city,
+        pincode: orderPayload.pincode,
       });
-      const createData = await createRes.json();
-      if (!createRes.ok || !createData.success) {
-        alert(createData.error || 'Could not initiate Razorpay checkout.');
-        setSubmitting(false);
-        return;
+
+      let orderDetails =
+        activeAttemptRef.current && activeAttemptRef.current.fingerprint === fingerprint
+          ? activeAttemptRef.current
+          : null;
+
+      if (!orderDetails) {
+        const idempotencyKey = `rzp_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        const createRes = await fetchWithTimeout(
+          '/api/razorpay/create-order',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              idempotencyKey,
+              items: orderPayload.items,
+              couponCode: orderPayload.couponCode,
+              customerName: orderPayload.customerName,
+              phone: orderPayload.phone,
+              address: orderPayload.address,
+              city: orderPayload.city,
+              pincode: orderPayload.pincode,
+            }),
+          },
+          15000
+        );
+        const createData = await createRes.json().catch(() => ({}));
+        if (!createRes.ok || !createData.success) {
+          setPaymentBanner({
+            type: 'error',
+            message: createData.error || 'Could not initiate Razorpay checkout. No payment was deducted.',
+          });
+          checkoutLockRef.current = false;
+          setSubmitting(false);
+          return;
+        }
+        orderDetails = {
+          fingerprint,
+          idempotencyKey,
+          orderId: String(createData.orderId),
+          amount: Number(createData.amount),
+          currency: String(createData.currency || 'INR'),
+          keyId: String(createData.keyId || razorpayKeyId),
+          orderNumber: String(createData.orderNumber || 'FL-RZP'),
+        };
+        activeAttemptRef.current = orderDetails;
       }
 
       const loaded = await loadRazorpayScript();
       if (!loaded) {
-        alert('Failed to load Razorpay payment gateway. Please try WhatsApp Checkout.');
+        setPaymentBanner({
+          type: 'error',
+          message: 'Failed to load Razorpay payment gateway. Check your connection or try WhatsApp Checkout.',
+        });
+        checkoutLockRef.current = false;
         setSubmitting(false);
         return;
       }
 
-      const serverOrderNumber = createData.orderNumber || `FL-RZP`;
-      const RazorpayCtor = (window as unknown as { Razorpay: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+      const serverOrderNumber = orderDetails.orderNumber;
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => {
+            open: () => void;
+            on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+          };
+        }
+      ).Razorpay;
+
       const rzp = new RazorpayCtor({
-        key: createData.keyId || razorpayKeyId,
-        amount: createData.amount,
-        currency: createData.currency || 'INR',
+        key: orderDetails.keyId || razorpayKeyId,
+        amount: orderDetails.amount,
+        currency: orderDetails.currency || 'INR',
         name: 'FLAURA Scented Candles',
         description: `Order #${serverOrderNumber}`,
-        order_id: createData.orderId,
+        order_id: orderDetails.orderId,
         prefill: {
           name: customerName.trim(),
           contact: customerPhone.trim(),
         },
         theme: { color: '#C9A46A' },
         handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-          const verifyRes = await fetch('/api/razorpay/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...response,
-              orderPayload,
-            }),
-          });
-          const verifyData = await verifyRes.json();
-          if (verifyRes.ok && verifyData.success) {
-            clearCart();
-            setPaymentSuccessOrder(verifyData.order?.orderNumber || serverOrderNumber);
-            setCheckoutStep('cart');
-          } else {
-            alert(verifyData.error || 'Payment verification failed.');
+          const pending: PendingRazorpayVerification = {
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            orderNumber: serverOrderNumber,
+            orderPayload,
+            savedAt: Date.now(),
+          };
+          try {
+            localStorage.setItem(PENDING_RZP_STORAGE_KEY, JSON.stringify(pending));
+            setHasPendingVerification(true);
+          } catch {}
+
+          try {
+            await verifyPendingPayload(pending);
+          } finally {
+            checkoutLockRef.current = false;
+            setSubmitting(false);
           }
-          setSubmitting(false);
         },
         modal: {
-          ondismiss: () => setSubmitting(false),
+          ondismiss: () => {
+            checkoutLockRef.current = false;
+            setSubmitting(false);
+          },
         },
       });
+
+      if (typeof rzp.on === 'function') {
+        rzp.on('payment.failed', (resp: { error?: { description?: string } }) => {
+          setPaymentBanner({
+            type: 'error',
+            message: resp?.error?.description || 'Payment failed or was cancelled. You can retry safely.',
+          });
+          checkoutLockRef.current = false;
+          setSubmitting(false);
+        });
+      }
+
       rzp.open();
     } catch (err) {
       console.error('Razorpay checkout error:', err);
-      alert('Payment initialization failed.');
+      const isTimeoutOrOffline =
+        (err instanceof Error && err.name === 'AbortError') ||
+        (typeof navigator !== 'undefined' && !navigator.onLine);
+      setPaymentBanner({
+        type: 'error',
+        message: isTimeoutOrOffline
+          ? 'Connection timed out or went offline before payment started. No money was deducted — please try again.'
+          : 'Payment initialization failed. Please try again.',
+      });
+      checkoutLockRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleFinalOrderSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (checkoutLockRef.current || submitting) return;
     if (!validateCheckoutForm()) return;
 
+    checkoutLockRef.current = true;
     setSubmitting(true);
 
     const orderPayload = buildOrderPayload('WhatsApp Concierge');
@@ -249,14 +537,19 @@ export default function CartDrawer() {
 
     // Save order to backend (server computes authoritative totals & orderNumber)
     try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(orderPayload)
-      });
+      const res = await fetchWithTimeout(
+        '/api/orders',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderPayload),
+        },
+        15000
+      );
       const data = await res.json();
       if (!res.ok || !data?.success || !data?.order?.orderNumber) {
         alert(data?.error || 'Could not record your order. Please try again.');
+        checkoutLockRef.current = false;
         setSubmitting(false);
         return;
       }
@@ -264,6 +557,7 @@ export default function CartDrawer() {
     } catch (err) {
       console.error('Order save failed:', err);
       alert('Network error while placing your order. Please try again.');
+      checkoutLockRef.current = false;
       setSubmitting(false);
       return;
     }
@@ -285,6 +579,7 @@ export default function CartDrawer() {
 
     const msg = `✨ *NEW FLAURA SANCTUARY ORDER #${orderId}* ✨%0A----------------------------------------%0A👤 *Customer:* ${encodeURIComponent(customerName.trim())}%0A📞 *WhatsApp:* ${encodeURIComponent(customerPhone.trim())}%0A📍 *Delivery Address:*%0A${encodeURIComponent(addressFull)}%0A${customerNote ? `💌 *Gift / Delivery Note:* ${encodeURIComponent(customerNote.trim())}%0A` : ''}----------------------------------------%0A📦 *Ordered Creations:*%0A${itemsLines}%0A----------------------------------------%0A💰 *Subtotal:* ₹${cartSubtotal}%0A${couponLine}🚚 *Shipping:* ${shippingFee === 0 ? 'FREE (Complimentary above ₹999)' : `₹${shippingFee}`}%0A⭐️ *Grand Total Amount: ₹${grandTotal}*%0A%0A(Acknowledged: 100%25 Non-Refundable / All Sales Final)%0APlease confirm my order & share UPI/Bank payment details. Thank you!`;
 
+    checkoutLockRef.current = false;
     setSubmitting(false);
     window.open(`https://wa.me/919999217589?text=${msg}`, '_blank');
   };
@@ -427,6 +722,73 @@ export default function CartDrawer() {
 
         {/* Scrollable Center Content Area */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
+          {paymentBanner && (
+            <div
+              style={{
+                background:
+                  paymentBanner.type === 'error'
+                    ? 'rgba(239, 68, 68, 0.12)'
+                    : paymentBanner.type === 'warning'
+                    ? 'rgba(245, 158, 11, 0.12)'
+                    : 'rgba(201, 164, 106, 0.12)',
+                border: `1px solid ${
+                  paymentBanner.type === 'error'
+                    ? 'rgba(239, 68, 68, 0.45)'
+                    : paymentBanner.type === 'warning'
+                    ? 'rgba(245, 158, 11, 0.45)'
+                    : 'rgba(201, 164, 106, 0.45)'
+                }`,
+                borderRadius: '8px',
+                padding: '12px 14px',
+                marginBottom: '14px',
+                fontSize: '12px',
+                lineHeight: 1.5,
+                color: '#F5EBDD',
+              }}
+            >
+              <div>{paymentBanner.message}</div>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px', alignItems: 'center' }}>
+                {paymentBanner.canRetry && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pending = readPendingVerification();
+                      if (pending) verifyPendingPayload(pending);
+                    }}
+                    style={{
+                      background: '#C9A46A',
+                      color: '#080705',
+                      border: 'none',
+                      borderRadius: '4px',
+                      padding: '5px 10px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Retry Confirmation
+                  </button>
+                )}
+                {!paymentBanner.canRetry && (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentBanner(null)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#C9A46A',
+                      fontSize: '11px',
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      padding: 0,
+                    }}
+                  >
+                    Dismiss
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           
           {/* ================= STEP 1: CART ITEMS ================= */}
           {checkoutStep === 'cart' && (
@@ -987,11 +1349,11 @@ export default function CartDrawer() {
                 {razorpayEnabled && razorpayKeyId && (
                   <button
                     type="button"
-                    disabled={submitting}
+                    disabled={submitting || hasPendingVerification || !isOnline}
                     onClick={handleRazorpayCheckout}
                     style={{
                       width: '100%',
-                      background: '#C9A46A',
+                      background: submitting || hasPendingVerification || !isOnline ? '#7A6544' : '#C9A46A',
                       color: '#080705',
                       border: 'none',
                       padding: '14px 20px',
@@ -1000,7 +1362,8 @@ export default function CartDrawer() {
                       fontWeight: 700,
                       letterSpacing: '0.1em',
                       textTransform: 'uppercase',
-                      cursor: submitting ? 'wait' : 'pointer',
+                      cursor: submitting ? 'wait' : hasPendingVerification || !isOnline ? 'not-allowed' : 'pointer',
+                      opacity: submitting || hasPendingVerification || !isOnline ? 0.8 : 1,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1008,7 +1371,15 @@ export default function CartDrawer() {
                       boxShadow: '0 4px 16px rgba(201, 164, 106, 0.25)',
                     }}
                   >
-                    <span>💳 Pay Online Now (₹{grandTotal}) &rarr;</span>
+                    <span>
+                      {hasPendingVerification
+                        ? '⏳ Confirming Previous Payment...'
+                        : !isOnline
+                        ? '📡 Offline — Reconnect to Pay'
+                        : submitting
+                        ? '⏳ Opening Secure Payment...'
+                        : `💳 Pay Online Now (₹${grandTotal}) →`}
+                    </span>
                   </button>
                 )}
 
